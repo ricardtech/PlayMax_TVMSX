@@ -24,10 +24,11 @@ Todas as mudanças notáveis do projeto **PlayMax TVMSX** serão documentadas ne
 - Parada imediata de áudio/vídeo do mini-player em segundo plano (`stopLivePreview()`) ao sair da TV ao Vivo ou abrir tela cheia.
 - Correção das capas na faixa **Séries Recentes** (`s.cover || s.poster`).
 - Auto-reconexão automática via `visibilitychange` e `online` ao retornar ao MSX em segundo plano no celular.
+- Prevenção de travamento e repetição ("loop-back") em canais ao vivo no `hls.js` com `backBufferLength: 12`, `liveSyncDurationCount: 3`, salto automático para `liveSyncPosition` em stalls e `recoverMediaError()`.
 - Limpeza de campos não utilizados em `AccountSummary` (build Rust com 0 warnings).
 
 ### 📊 Métricas de Código
-- **Total**: **5.531 linhas** de código em **26 arquivos-fonte** (`20` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+- **Total**: **5.561 linhas** de código em **26 arquivos-fonte** (`20` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
 
 ## [1.0.0] - 14/12/2026
 
