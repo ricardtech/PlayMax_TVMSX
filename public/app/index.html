@@ -623,6 +623,7 @@ function pushHistory(m) {
 }
 
 function stopLivePreview() {
+  if (state.liveRetryTimer) { clearTimeout(state.liveRetryTimer); state.liveRetryTimer = null; }
   if (state.hls) { try { state.hls.destroy(); } catch (_) {} state.hls = null; }
   var lv = document.getElementById("liveVideo");
   if (lv) { lv.onerror = null; lv.pause(); lv.removeAttribute("src"); lv.load(); }
@@ -943,9 +944,21 @@ function playStreamInElement(video, hud, qPill, sources, idx, title, isLive) {
 
   var isHls = rawUrl.toLowerCase().indexOf(".m3u8") !== -1 || isLive;
   if (isHls && window.Hls && window.Hls.isSupported()) {
+    if (state.liveRetryTimer) { clearTimeout(state.liveRetryTimer); state.liveRetryTimer = null; }
     if (isLive && state.hls) state.hls.destroy();
     if (!isLive && state.mainHls) state.mainHls.destroy();
-    var h = new Hls({ enableWorker: true, lowLatencyMode: false, maxBufferLength: 30, maxMaxBufferLength: 60 });
+    var h = new Hls({
+      enableWorker: true,
+      lowLatencyMode: false,
+      backBufferLength: isLive ? 12 : 30,
+      maxBufferLength: isLive ? 20 : 30,
+      maxMaxBufferLength: isLive ? 40 : 60,
+      liveSyncDurationCount: 3,
+      liveMaxLatencyDurationCount: 6,
+      liveDurationInfinity: true,
+      maxBufferHole: 0.5,
+      nudgeMaxRetry: 5
+    });
     if (isLive) state.hls = h; else state.mainHls = h;
     h.loadSource(src);
     h.attachMedia(video);
@@ -965,10 +978,26 @@ function playStreamInElement(video, hud, qPill, sources, idx, title, isLive) {
       }
     });
     h.on(Hls.Events.ERROR, function (_, data) {
+      if (isLive && !data.fatal && (data.details === Hls.ErrorDetails.BUFFER_STALLED_ERROR || data.details === Hls.ErrorDetails.BUFFER_NUDGE_ON_STALL)) {
+        if (h.liveSyncPosition && video.currentTime < h.liveSyncPosition - 8) {
+          video.currentTime = h.liveSyncPosition;
+        }
+        return;
+      }
       if (data.fatal) {
+        if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !h._mediaRecovered) {
+          h._mediaRecovered = true;
+          h.recoverMediaError();
+          return;
+        }
         reportError("HlsFatalError", data.type + " / " + data.details, "Fonte #" + (idx + 1) + ": " + rawUrl, title, rawUrl);
-        if (getPrefs().failover === "on") {
+        if (getPrefs().failover === "on" && idx + 1 < sources.length) {
           playStreamInElement(video, hud, qPill, sources, idx + 1, title, isLive);
+        } else if (isLive) {
+          hud.textContent = "Reconectando ao vivo...";
+          state.liveRetryTimer = setTimeout(function () {
+            playStreamInElement(video, hud, qPill, sources, 0, title, isLive);
+          }, 1500);
         }
       }
     });
@@ -1159,6 +1188,7 @@ function seekToPercent(pct) {
 })();
 
 function closeMainPlayer() {
+  if (state.liveRetryTimer) { clearTimeout(state.liveRetryTimer); state.liveRetryTimer = null; }
   var v = document.getElementById("mainVideo");
   v.onerror = null;
   v.pause();
