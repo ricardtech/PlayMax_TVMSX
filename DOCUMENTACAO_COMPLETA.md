@@ -27,4 +27,4 @@ O **PlayMax TVMSX** é o servidor oficial **Media Station X (MSX)** do ecossiste
 - `public/app/index.html`: WebApp Full-Screen TV & Mobile MSX (menu lateral + Hero Banner + Filmes/Séries recentes, TV ao Vivo com último canal no topo, Player customizado `hls.js`, Esportes com chips clicáveis, safe-area mobile e auto-retry).
 
 ## 3. Métricas de Código (`v8.0.0`)
-- **Total**: **5.561 linhas** de código em **26 arquivos-fonte** (`20` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+- **Total**: **5.618 linhas** de código em **26 arquivos-fonte** (`20` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
