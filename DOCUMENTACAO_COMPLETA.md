@@ -1,4 +1,4 @@
-# Documentação Técnica Completa — PlayMax TVMSX (`v8.0.0`)
+# Documentação Técnica Completa — PlayMax TVMSX (`v8.0.1`)
 
 ## 1. Visão Geral e Arquitetura
 O **PlayMax TVMSX** é o servidor oficial **Media Station X (MSX)** do ecossistema PlayMax voltado para **Smart TVs não-Android** (Samsung Tizen, LG webOS, Hisense VIDAA, Philips/Panasonic/AOC Linux, Apple iOS/iPadOS), celulares via MSX e navegadores Web, enquanto dispositivos Android dedicados utilizam o APK nativo **PlayMax_v7**.
@@ -26,5 +26,5 @@ O **PlayMax TVMSX** é o servidor oficial **Media Station X (MSX)** do ecossiste
 - `src/routes/speedtest.rs` & `public/plugins/`: Speedtest HTML5 (`/plugins/speedtest.html`), Interaction Plugin (`/plugins/interaction.html`) e Player HTML5 (`/plugins/player.html`).
 - `public/app/index.html`: WebApp Full-Screen TV & Mobile MSX (menu lateral + Hero Banner + Filmes/Séries recentes, TV ao Vivo com último canal no topo, Player customizado `hls.js`, Esportes com chips clicáveis, safe-area mobile e auto-retry).
 
-## 3. Métricas de Código (`v8.0.0`)
-- **Total**: **5.715 linhas** de código em **26 arquivos-fonte** (`20` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+## 3. Métricas de Código (`v8.0.1`)
+- **Total**: **5.730 linhas** de código em **26 arquivos-fonte** (`20` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).

@@ -39,8 +39,8 @@ pub async fn authenticate_device(
         "device_model": device_model,
         "device_type": device_type,
         "app_name": "PlayMax TVMSX",
-        "app_version": "8.0.0",
-        "version_code": 80000
+        "app_version": "8.0.1",
+        "version_code": 80001
     });
 
     let resp = http

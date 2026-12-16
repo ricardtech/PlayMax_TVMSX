@@ -59,15 +59,30 @@ pub async fn stream_proxy(
 
     let max_attempts = state.config.stream_failover_retries.max(1) + 1;
     let device_tag = q.device_id.as_deref().unwrap_or("SMART-TV");
-    let client_ua = req_headers
+    let raw_ua = req_headers
         .get(header::USER_AGENT)
         .and_then(|v| v.to_str().ok())
-        .filter(|s| !s.trim().is_empty())
-        .unwrap_or("PlayMax-TVMSX/8.0.0");
+        .unwrap_or("");
+    let detected = crate::services::device_detector::detect_device(None, raw_ua);
+    let prefix = if detected.device_type.eq_ignore_ascii_case("Mobile") {
+        "PlayMax-Mobile"
+    } else {
+        "PlayMax-SmartTV"
+    };
+    let model = detected
+        .model_hint
+        .clone()
+        .unwrap_or_else(|| format!("{} {}", detected.brand, detected.os_family));
+    let os_label = detected
+        .os_version
+        .as_deref()
+        .map(|v| format!("{} {}", detected.os_family, v))
+        .unwrap_or_else(|| detected.os_family.clone());
+    let iptv_ua = format!("{prefix}/8.0.1 (MSX; {os_label}; {model})");
     let range_hdr = req_headers.get(header::RANGE).and_then(|v| v.to_str().ok());
 
     for (idx, candidate) in candidates.iter().take(max_attempts).enumerate() {
-        let mut req = state.http.get(candidate).header(header::USER_AGENT, client_ua);
+        let mut req = state.http.get(candidate).header(header::USER_AGENT, &iptv_ua);
         if let Some(r) = range_hdr {
             req = req.header(header::RANGE, r);
         }
@@ -146,7 +161,7 @@ pub async fn stream_proxy(
     }
 
     state.traffic.inc_failover();
-    let detected = crate::services::device_detector::detect_device(None, client_ua);
+    let detected = crate::services::device_detector::detect_device(None, raw_ua);
     crate::services::aptabase::track_error_async(
         state.http.clone(),
         device_tag.to_string(),
@@ -160,7 +175,7 @@ pub async fn stream_proxy(
             "Marca": detected.brand,
             "Mídia": q.title,
             "Tentativas": candidates.len(),
-            "Versão App": "8.0.0 (80000)"
+            "Versão App": "8.0.1 (80001)"
         }),
     );
     (

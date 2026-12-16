@@ -89,7 +89,7 @@ pub async fn report_device(
         .map(|a| a.primary_dns.clone())
         .filter(|s| !s.trim().is_empty());
 
-    let app_ver = payload.app_version.as_deref().unwrap_or("8.0.0");
+    let app_ver = payload.app_version.as_deref().unwrap_or("8.0.1");
     let mut props = json!({
         "Código do Dispositivo": device_id,
         "ID de Instalação": device_id,
@@ -101,7 +101,7 @@ pub async fn report_device(
         "Navegador": detected.browser_engine,
         "Pacote": "top.ricardtv.msx",
         "Conexão": payload.connection_type.as_deref().unwrap_or("Web / Smart TV"),
-        "Versão App": format!("{app_ver} (80000)")
+        "Versão App": format!("{app_ver} (80001)")
     });
     if let Some(u) = &resolved_user {
         props["Usuário"] = json!(u);
@@ -185,7 +185,7 @@ pub async fn report_error(
         "Pacote": "top.ricardtv.msx",
         "Mídia": payload.channel_or_title,
         "URL": payload.stream_url,
-        "Versão App": "8.0.0 (80000)"
+        "Versão App": "8.0.1 (80001)"
     });
     if let Some(auth) = &auth_session {
         if !auth.username.trim().is_empty() {

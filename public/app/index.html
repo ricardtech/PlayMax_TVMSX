@@ -267,7 +267,7 @@
       </div>
       <div class="topbar-right">
         <div class="mac-line">MAC do aparelho: <b id="hdrMac">--:--:--:--:--:--</b></div>
-        <div class="meta-line" id="hdrMeta">Vencimento: -- • Versão 8.0.0</div>
+        <div class="meta-line" id="hdrMeta">Vencimento: -- • Versão 8.0.1</div>
       </div>
     </header>
 
@@ -747,7 +747,7 @@ function reportEvent(evName, channelName, extra) {
   var body = {
     device_id: mac,
     user_agent: navigator.userAgent,
-    app_version: "8.0.0",
+    app_version: "8.0.1",
     event: evName,
     current_channel: channelName || null,
     username: (state.data && state.data.account && state.data.account.username) ? state.data.account.username : null,

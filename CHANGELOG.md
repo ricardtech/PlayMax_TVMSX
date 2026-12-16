@@ -2,6 +2,17 @@
 
 Todas as mudanças notáveis do projeto **PlayMax TVMSX** serão documentadas neste arquivo.
 
+## [8.0.1] - 16/12/2026
+
+### Alterado
+- Atualizada a versão oficial do **PlayMax TVMSX** para **`8.0.1`** (`version_code: 80001`) em todos os módulos Rust, WebApp, Painel Unificado e Aptabase.
+
+### Corrigido
+- **User-Agent IPTV no Proxy ([src/routes/proxy.rs](src/routes/proxy.rs))**: Substituído o encaminhamento do `User-Agent` cru de navegador (`Mozilla/5.0...`) pelo padrão oficial `PlayMax-SmartTV/8.0.1 (MSX; <SO>; <Modelo>)` / `PlayMax-Mobile/8.0.1 (MSX; <SO>; <Modelo>)` equivalente ao `PlayMax_v7`, eliminando bloqueios **HTTP 404 Not Found** nos servidores IPTV (`pw-br.ricpro.top` / `power-br.ricpro.top`).
+
+### 📊 Métricas de Código
+- **Total**: **5.730 linhas** de código em **26 arquivos-fonte** (`20` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+
 ## [8.0.0] - 15/12/2026
 
 ### Adicionado

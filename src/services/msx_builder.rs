@@ -10,7 +10,7 @@ pub fn build_start_json(base: &str, mac_address: &str) -> Value {
 
     json!({
         "name": "PlayMax TV",
-        "version": "8.0.0",
+        "version": "8.0.1",
         "parameter": format!("content:{base}/msx/entry.json?device_id={mac_q}"),
         "welcome": "none",
         "dictionary": {
@@ -56,7 +56,7 @@ pub fn build_menu_json(base: &str, mac_address: &str) -> Value {
     json!({
         "logo": format!("{base}/assets/logo.png"),
         "headline": "PlayMax TV",
-        "extension": format!("{{col:msx-white}}MAC: {mac_address} • v8.0.0"),
+        "extension": format!("{{col:msx-white}}MAC: {mac_address} • v8.0.1"),
         "background": format!("{base}/assets/bg.svg"),
         "menu": [
             {
