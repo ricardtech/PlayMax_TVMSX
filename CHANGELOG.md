@@ -25,11 +25,12 @@ Todas as mudanças notáveis do projeto **PlayMax TVMSX** serão documentadas ne
 - Correção das capas na faixa **Séries Recentes** (`s.cover || s.poster`).
 - Auto-reconexão automática via `visibilitychange` e `online` ao retornar ao MSX em segundo plano no celular.
 - Prevenção de travamento e repetição ("loop-back") em canais ao vivo no `hls.js` com `backBufferLength: 12`, `liveSyncDurationCount: 3`, salto automático para `liveSyncPosition` em stalls e `recoverMediaError()`.
-- Modo Cinema no player (`body.in-player`): oculta barra superior, ocupa 100% da tela, auto-oculta controles após 4s de inatividade e avança automaticamente para o próximo episódio único em séries (pulando duplicados).
+- Modo Cinema no player (`body.in-player`): oculta barra superior, ocupa 100% da tela, auto-oculta controles após 4s de inatividade e avança automaticamente para o próximo episódio único em séries (pulando duplicados e disparando via `ended` + `timeupdate`).
+- Persistência completa de progresso de filmes e episódios (`pm_progress` + `/api/app/progress`): retoma automaticamente de onde parou e marca episódios concluídos com badge `✅ Assistido` (sem reiniciar do zero).
 - Limpeza de campos não utilizados em `AccountSummary` (build Rust com 0 warnings) e atualização do `Dockerfile` para `rust:alpine`.
 
 ### 📊 Métricas de Código
-- **Total**: **5.618 linhas** de código em **26 arquivos-fonte** (`20` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+- **Total**: **5.715 linhas** de código em **26 arquivos-fonte** (`20` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
 
 ## [1.0.0] - 14/12/2026
 

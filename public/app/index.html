@@ -609,6 +609,42 @@ function toggleFavoriteCurrent() {
     }).catch(function () {});
   }
 }
+function getProgressKey(m) {
+  if (!m) return "";
+  if (m.type === "episode") return "ep:" + String(m.series_id) + ":" + String(m.season) + ":" + String(m.episode_num);
+  return m.type + ":" + String(m.id);
+}
+function loadProgressMap() {
+  try { return JSON.parse(localStorage.getItem("pm_progress") || "{}"); } catch (_) { return {}; }
+}
+function savePlaybackProgress(timeSec, durSec, forceCloud) {
+  var m = state.activePlaybackMeta;
+  if (!m || !isFinite(timeSec) || timeSec < 1) return;
+  var dur = isFinite(durSec) && durSec > 0 ? durSec : 0;
+  var completed = dur > 10 && (timeSec / dur >= 0.92 || timeSec >= dur - 2);
+  var key = getProgressKey(m);
+  var map = loadProgressMap();
+  map[key] = { time: Math.floor(timeSec), duration: Math.floor(dur), completed: completed, updated: Date.now() };
+  try { localStorage.setItem("pm_progress", JSON.stringify(map)); } catch (_) {}
+  if (forceCloud && state.data && state.data.account && state.data.account.username) {
+    fetch("/api/app/progress?profile_id=" + encodeURIComponent(state.data.account.username), {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        profile_id: state.data.account.username,
+        stream_id: Number(m.id) || m.id,
+        series_id: m.series_id ? (Number(m.series_id) || m.series_id) : 0,
+        stream_type: m.type === "episode" ? "series" : (m.type === "vod" ? "movie" : m.type),
+        season_num: m.season ? (Number(m.season) || 1) : 0,
+        episode_num: m.episode_num ? (Number(m.episode_num) || 1) : 0,
+        current_time: Math.floor(timeSec),
+        duration: Math.floor(dur),
+        completed: completed,
+        device: "Play Max"
+      })
+    }).catch(function () {});
+  }
+}
+
 function pushHistory(m) {
   state.currentMedia = m;
   var sid = String(m.id);
@@ -958,6 +994,8 @@ function playChannel(idx, openFull) {
 }
 
 function playStreamInElement(video, hud, qPill, sources, idx, title, isLive) {
+  video._autoEndedFired = false;
+  video._resumeApplied = false;
   if (idx >= sources.length) {
     hud.textContent = "Canal indisponível no momento.";
     reportError("StreamPlaybackError", "Todas as fontes falharam para " + title, "Fontes: " + sources.join(" | "), title, sources[0]);
@@ -992,6 +1030,7 @@ function playStreamInElement(video, hud, qPill, sources, idx, title, isLive) {
         qPill.textContent = data.levels[0].height + "p";
       }
       populateTracks(h, video);
+      applyResumeIfNeeded(video, isLive);
       video.play().catch(function () {});
     });
     h.on(Hls.Events.FRAG_LOADED, function (_, data) {
@@ -1031,6 +1070,7 @@ function playStreamInElement(video, hud, qPill, sources, idx, title, isLive) {
     video.onplaying = function () {
       if (video.videoHeight) qPill.textContent = video.videoHeight + "p";
       populateTracks(null, video);
+      applyResumeIfNeeded(video, isLive);
       hud.textContent = "REPRODUZINDO";
     };
     video.onerror = function () {
@@ -1122,7 +1162,24 @@ async function openVodPlayer(idx) {
   }
 }
 
+function applyResumeIfNeeded(video, isLive) {
+  if (isLive || video._resumeApplied || !state.activePlaybackMeta) return;
+  video._resumeApplied = true;
+  var saved = loadProgressMap()[getProgressKey(state.activePlaybackMeta)];
+  if (saved && saved.time > 5 && !saved.completed) {
+    var trySeek = function () {
+      if (isFinite(video.duration) && saved.time < video.duration - 8) {
+        video.currentTime = saved.time;
+        showToast("▶ Continuando de " + formatTime(saved.time));
+      }
+    };
+    if (video.readyState >= 1) trySeek();
+    else video.addEventListener("loadedmetadata", trySeek, { once: true });
+  }
+}
+
 function startVodPlayback(v) {
+  state.activePlaybackMeta = { type: "vod", id: v.id, title: v.title };
   pushHistory({ type: "vod", id: v.id, title: v.title });
   var catObj = (state.data && state.data.vod_categories || []).find(function (c) { return c.id === v.category_id; });
   reportEvent("play_movie", v.title, { media_type: "Filme", category: catObj ? catObj.name : "Filmes" });
@@ -1208,13 +1265,31 @@ function seekToPercent(pct) {
     document.getElementById("timeTotal").textContent = formatTime(v.duration);
     if (isFinite(v.duration) && v.duration > 0) {
       document.getElementById("seekBar").value = String((v.currentTime / v.duration) * 100);
+      var now = Date.now();
+      if (!v._lastProgSave || now - v._lastProgSave > 8000) {
+        v._lastProgSave = now;
+        savePlaybackProgress(v.currentTime, v.duration, true);
+      }
+      if (!v.paused && v.duration > 15 && v.currentTime >= v.duration - 0.6 && !v._autoEndedFired) {
+        v._autoEndedFired = true;
+        savePlaybackProgress(v.duration, v.duration, true);
+        if (state.playerReturnView === "detail" && findNextUniqueEpIndex() !== -1) {
+          showToast("⏭ Reproduzindo próximo episódio...");
+          playNextEpisode();
+        }
+      }
     }
+  });
+  v.addEventListener("pause", function () {
+    savePlaybackProgress(v.currentTime, v.duration, true);
   });
 })();
 
 function closeMainPlayer() {
   if (state.liveRetryTimer) { clearTimeout(state.liveRetryTimer); state.liveRetryTimer = null; }
   var v = document.getElementById("mainVideo");
+  savePlaybackProgress(v.currentTime, v.duration, true);
+  state.activePlaybackMeta = null;
   v.onerror = null;
   v.pause();
   v.removeAttribute("src");
@@ -1222,6 +1297,9 @@ function closeMainPlayer() {
   if (state.mainHls) { state.mainHls.destroy(); state.mainHls = null; }
   if (document.fullscreenElement && document.exitFullscreen) {
     document.exitFullscreen().catch(function () {});
+  }
+  if ((state.playerReturnView || "home") === "detail" && state.seriesDetail) {
+    renderEpisodes();
   }
   showView(state.playerReturnView || "home");
 }
@@ -1300,10 +1378,18 @@ function renderEpisodes() {
   var season = document.getElementById("detailSeasonSelect").value;
   var eps = (dt.episodes || []).filter(function (e) { return e.season === season; });
   state.currentSeriesEpisodes = eps;
+  var pMap = loadProgressMap();
   document.getElementById("detailEpisodesList").innerHTML = eps.map(function (ep, i) {
+    var prog = pMap["ep:" + String(dt.id) + ":" + String(ep.season) + ":" + String(ep.episode_num)];
+    var statusBadge = '<span class="q-badge">▶</span>';
+    if (prog && prog.completed) {
+      statusBadge = '<span class="q-badge" style="background:rgba(34,197,94,0.22);color:#4ade80">✅ Assistido</span>';
+    } else if (prog && prog.time > 5) {
+      statusBadge = '<span class="q-badge" style="background:rgba(56,189,248,0.22);color:#38bdf8">⏸ ' + formatTime(prog.time) + '</span>';
+    }
     return '<div class="list-item focusable" onclick="playEpisode(' + i + ')" style="padding:12px;background:rgba(30,41,59,0.75);border:1px solid var(--border)">' +
       '<div><b>' + ep.episode_num + '. ' + ep.title + '</b><div style="font-size:12px;color:var(--muted)">' + (ep.duration || "") + '</div></div>' +
-      '<span class="q-badge">▶</span></div>';
+      statusBadge + '</div>';
   }).join("") || '<div style="color:var(--muted)">Nenhum episódio nesta temporada.</div>';
 }
 
@@ -1312,6 +1398,14 @@ function playEpisode(idx) {
   var ep = eps[idx]; if (!ep) return;
   state.currentEpIndex = idx;
   state.playerReturnView = "detail";
+  state.activePlaybackMeta = {
+    type: "episode",
+    id: ep.id,
+    series_id: state.seriesDetail.id,
+    season: ep.season,
+    episode_num: ep.episode_num,
+    title: state.seriesDetail.title + " T" + ep.season + "E" + ep.episode_num
+  };
   pushHistory({ type: "series", id: state.seriesDetail.id, title: state.seriesDetail.title });
   reportEvent("play_series", state.seriesDetail.title + " T" + ep.season + "E" + ep.episode_num, {
     media_type: "Série",
@@ -1357,6 +1451,9 @@ function playNextEpisode() {
   var mv = document.getElementById("mainVideo");
   if (mv) {
     mv.addEventListener("ended", function () {
+      if (mv._autoEndedFired) return;
+      mv._autoEndedFired = true;
+      savePlaybackProgress(mv.duration || mv.currentTime, mv.duration || mv.currentTime, true);
       if (state.playerReturnView === "detail" && findNextUniqueEpIndex() !== -1) {
         showToast("⏭ Reproduzindo próximo episódio...");
         playNextEpisode();
