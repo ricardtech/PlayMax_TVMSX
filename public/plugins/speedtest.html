@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlayMax TV - Teste de Velocidade Real</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(circle at top, #0f172a 0%, #050811 100%);
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .card {
+      width: 100%;
+      max-width: 820px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.6);
+    }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+    .brand { font-size: 24px; font-weight: 800; letter-spacing: 0.5px; }
+    .brand span { color: #ef4444; }
+    .badge { background: rgba(34, 197, 94, 0.15); color: #4ade80; padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+    .metric {
+      background: rgba(30, 41, 59, 0.7);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      border-radius: 14px;
+      padding: 20px;
+      text-align: center;
+    }
+    .metric-label { font-size: 13px; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px; }
+    .metric-value { font-size: 40px; font-weight: 800; margin: 10px 0 4px; color: #38bdf8; }
+    .metric-sub { font-size: 13px; color: #cbd5e1; }
+    .status-bar { text-align: center; margin-bottom: 20px; font-size: 16px; color: #e2e8f0; min-height: 24px; }
+    .actions { display: flex; justify-content: center; gap: 16px; }
+    button {
+      background: #ef4444;
+      color: #fff;
+      border: none;
+      padding: 14px 32px;
+      font-size: 16px;
+      font-weight: 700;
+      border-radius: 12px;
+      cursor: pointer;
+      outline: none;
+    }
+    button:focus, button:hover { background: #dc2626; box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.5); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <div class="brand" style="display:flex;align-items:center;gap:12px">
+        <img src="/assets/logo.png" alt="PlayMax TV" style="height:42px;object-fit:contain" />
+        <span style="font-size:15px;color:#94a3b8;font-weight:600">• Teste de Velocidade</span>
+      </div>
+      <div class="badge" id="qualityBadge">Pronto para testar</div>
+    </div>
+    <div class="grid">
+      <div class="metric">
+        <div class="metric-label">Ping HTTP</div>
+        <div class="metric-value" id="pingVal">--</div>
+        <div class="metric-sub" id="jitterVal">ms</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Download</div>
+        <div class="metric-value" id="downVal" style="color:#4ade80">--</div>
+        <div class="metric-sub">Mbps</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Upload</div>
+        <div class="metric-value" id="upVal" style="color:#a78bfa">--</div>
+        <div class="metric-sub">Mbps</div>
+      </div>
+    </div>
+    <div class="status-bar" id="statusBar">Pressione OK / Iniciar para medir a velocidade real até o servidor.</div>
+    <div class="actions">
+      <button id="startBtn" autofocus onclick="runSpeedtest()">Iniciar Teste</button>
+      <button onclick="goBack()" style="background:rgba(30,41,59,0.9);border:1px solid rgba(148,163,184,0.3)">← Voltar</button>
+    </div>
+  </div>
+
+<script>
+var params = new URLSearchParams(window.location.search);
+var deviceId = params.get("device_id") || "SMART-TV";
+var returnTo = params.get("return_to") || "";
+
+function goBack() {
+  if (returnTo) window.location.href = returnTo + "?device_id=" + encodeURIComponent(deviceId);
+  else window.history.back();
+}
+
+async function measurePing() {
+  var samples = [];
+  for (var i = 0; i < 5; i++) {
+    var t0 = performance.now();
+    await fetch("/api/speedtest/ping?t=" + Date.now(), { cache: "no-store" });
+    samples.push(performance.now() - t0);
+  }
+  var avg = samples.reduce(function (a, b) { return a + b; }, 0) / samples.length;
+  var min = Math.min.apply(null, samples);
+  var max = Math.max.apply(null, samples);
+  return { avg: Math.round(avg), jitter: Math.round(max - min) };
+}
+
+async function measureDownload() {
+  var bytes = 8 * 1024 * 1024; // 8 MB
+  var t0 = performance.now();
+  var resp = await fetch("/api/speedtest/download?bytes=" + bytes + "&t=" + Date.now(), { cache: "no-store" });
+  var buf = await resp.arrayBuffer();
+  var secs = (performance.now() - t0) / 1000;
+  return Number((((buf.byteLength * 8) / secs) / 1e6).toFixed(1));
+}
+
+async function measureUpload() {
+  var bytes = 2 * 1024 * 1024; // 2 MB
+  var payload = new Uint8Array(bytes);
+  var t0 = performance.now();
+  await fetch("/api/speedtest/upload?t=" + Date.now(), {
+    method: "POST",
+    body: payload,
+    headers: { "Content-Type": "application/octet-stream" }
+  });
+  var secs = (performance.now() - t0) / 1000;
+  return Number((((bytes * 8) / secs) / 1e6).toFixed(1));
+}
+
+function classify(mbps) {
+  if (mbps >= 50) return "Ótima (Ideal para 4K)";
+  if (mbps >= 25) return "Boa (Full HD / 4K)";
+  if (mbps >= 12) return "Regular (HD)";
+  return "Fraca (Risco de travamento)";
+}
+
+async function runSpeedtest() {
+  var btn = document.getElementById("startBtn");
+  var status = document.getElementById("statusBar");
+  var badge = document.getElementById("qualityBadge");
+  btn.disabled = true;
+
+  try {
+    status.textContent = "Medindo latência (Ping HTTP)...";
+    var ping = await measurePing();
+    document.getElementById("pingVal").textContent = ping.avg;
+    document.getElementById("jitterVal").textContent = "ms (variação " + ping.jitter + " ms)";
+
+    status.textContent = "Medindo velocidade de Download...";
+    var down = await measureDownload();
+    document.getElementById("downVal").textContent = down.toFixed(1);
+
+    status.textContent = "Medindo velocidade de Upload...";
+    var up = await measureUpload();
+    document.getElementById("upVal").textContent = up.toFixed(1);
+
+    var label = classify(down);
+    badge.textContent = label;
+    status.textContent = "Teste concluído com sucesso!";
+
+    fetch("/api/telemetry/device", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        device_id: deviceId,
+        user_agent: navigator.userAgent,
+        event: "speedtest_completed",
+        speed_mbps: down,
+        ping_ms: ping.avg
+      })
+    }).catch(function () {});
+  } catch (err) {
+    status.textContent = "Erro ao executar o teste: " + err.message;
+  } finally {
+    btn.disabled = false;
+    btn.focus();
+  }
+}
+
+window.addEventListener("load", function () {
+  runSpeedtest();
+});
+</script>
+</body>
+</html>

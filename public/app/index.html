@@ -1,0 +1,1340 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>PlayMax TV • Smart TV</title>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
+  <style>
+    :root {
+      --bg: #050914;
+      --card: rgba(15, 23, 42, 0.78);
+      --border: rgba(148, 163, 184, 0.22);
+      --accent: #38bdf8;
+      --red: #ef4444;
+      --green: #22c55e;
+      --yellow: #facc15;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      background: var(--bg) url('/assets/bg.svg') center/cover no-repeat fixed;
+      color: var(--text);
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      overflow: hidden;
+      user-select: none;
+    }
+    .app {
+      display: flex; flex-direction: column; height: 100vh;
+      padding: max(18px, env(safe-area-inset-top)) max(28px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(28px, env(safe-area-inset-left));
+      gap: 16px;
+    }
+    .topbar { display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+    .topbar-left { display: flex; align-items: center; gap: 16px; }
+    .topbar-left img { height: 46px; object-fit: contain; filter: drop-shadow(0 4px 12px rgba(0,0,0,0.5)); }
+    .icon-pill {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: rgba(255,255,255,0.08); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center; font-size: 16px; cursor: pointer;
+    }
+    .topbar-right { text-align: right; line-height: 1.45; font-size: 14px; }
+    .mac-line { color: var(--muted); }
+    .mac-line b { color: var(--accent); font-family: ui-monospace, monospace; letter-spacing: 0.6px; }
+    .meta-line { color: #cbd5e1; font-size: 13px; }
+
+    .focusable { transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease; cursor: pointer; outline: none; }
+    .focusable:focus, .focusable:hover {
+      border-color: #ffffff !important;
+      box-shadow: 0 0 0 3px rgba(255,255,255,0.85), 0 16px 36px rgba(0,0,0,0.65);
+      transform: translateY(-2px) scale(1.012);
+    }
+
+    .view { display: none; flex: 1; min-height: 0; flex-direction: column; }
+    .view.active { display: flex; }
+
+    .activation-wrap { flex: 1; display: flex; align-items: center; justify-content: center; }
+    .activation-card {
+      width: 100%; max-width: 780px; background: var(--card); backdrop-filter: blur(16px);
+      border: 1px solid var(--border); border-radius: 22px; padding: 34px 38px;
+      box-shadow: 0 30px 80px rgba(0,0,0,0.65); text-align: center;
+    }
+    .activation-tag {
+      display: inline-block; padding: 6px 14px; border-radius: 999px;
+      background: rgba(239,68,68,0.16); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35);
+      font-size: 13px; font-weight: 700; margin-bottom: 14px;
+    }
+    .mac-hero {
+      font-size: 44px; font-weight: 900; letter-spacing: 3px;
+      font-family: ui-monospace, monospace; color: var(--accent); margin: 8px 0 14px;
+      text-shadow: 0 0 30px rgba(56,189,248,0.35);
+    }
+    .activation-desc { color: #cbd5e1; font-size: 15px; line-height: 1.5; max-width: 600px; margin: 0 auto 24px; }
+    .btn-row { display: flex; justify-content: center; gap: 16px; }
+    .btn {
+      padding: 12px 24px; border-radius: 12px; border: 1px solid var(--border);
+      font-size: 14px; font-weight: 700; color: #fff; background: rgba(30,41,59,0.88);
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+    .btn-primary { background: linear-gradient(135deg, #16a34a, #15803d); border-color: rgba(74,222,128,0.4); }
+
+    .home-layout { flex: 1; min-height: 0; display: grid; grid-template-columns: 220px 1fr; gap: 18px; }
+    .home-sidebar {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 12px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto;
+    }
+    .side-btn {
+      padding: 11px 14px; border-radius: 10px; border: 1px solid transparent;
+      background: rgba(255,255,255,0.03); color: #e2e8f0; font-size: 14px; font-weight: 700;
+      display: flex; align-items: center; gap: 10px; text-align: left; flex-shrink: 0;
+    }
+    .side-btn.active-nav { background: rgba(56,189,248,0.18); border-color: rgba(56,189,248,0.45); color: #fff; }
+    .home-content { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding-right: 4px; }
+    .hero-banner {
+      position: relative; min-height: 235px; border-radius: 18px; overflow: hidden;
+      border: 1px solid var(--border); background: #0b1326;
+      display: flex; align-items: flex-end; padding: 24px 28px; flex-shrink: 0;
+    }
+    .hero-bg {
+      position: absolute; top: 0; right: 0; bottom: 0; width: 62%;
+      object-fit: cover; object-position: center 20%; opacity: 0.55; z-index: 0;
+    }
+    .hero-grad {
+      position: absolute; inset: 0; z-index: 1;
+      background: linear-gradient(90deg, #050914 38%, rgba(5,9,20,0.82) 65%, rgba(5,9,20,0.2) 100%);
+    }
+    .hero-info { position: relative; z-index: 2; max-width: 58%; display: flex; flex-direction: column; gap: 8px; }
+    .hero-tag { font-size: 11px; font-weight: 800; letter-spacing: 1px; color: var(--accent); text-transform: uppercase; }
+    .hero-title { font-size: 28px; font-weight: 900; line-height: 1.15; color: #fff; }
+    .hero-meta { font-size: 13px; color: #cbd5e1; }
+    .hero-actions { display: flex; gap: 10px; margin-top: 6px; flex-wrap: wrap; }
+    .strip-head { display: flex; justify-content: space-between; align-items: center; font-size: 15px; font-weight: 800; color: #f8fafc; margin-bottom: 8px; }
+    .strip-row { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 6px; }
+    .strip-card {
+      width: 132px; flex-shrink: 0; background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; overflow: hidden; position: relative; display: flex; flex-direction: column;
+    }
+    .strip-card img { width: 100%; height: 188px; object-fit: cover; background: #0f172a; display: block; }
+    .toast-bar {
+      position: fixed; bottom: 20px; right: 24px; z-index: 99;
+      background: rgba(15,23,42,0.95); border: 1px solid var(--accent); color: #fff;
+      padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 700;
+      display: none; box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+    }
+
+    .sub-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; flex-shrink: 0; }
+    .sub-title { font-size: 21px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+    .back-btn { padding: 8px 16px; border-radius: 10px; background: rgba(255,255,255,0.08); border: 1px solid var(--border); color: #fff; font-weight: 600; font-size: 14px; }
+
+    .live-layout { flex: 1; min-height: 0; display: grid; grid-template-columns: 230px 1fr 440px; gap: 16px; }
+    .catalog-layout { flex: 1; min-height: 0; display: grid; grid-template-columns: 240px 1fr; gap: 16px; }
+    .panel-box {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; min-height: 0;
+    }
+    .list-item {
+      padding: 10px 12px; border-radius: 10px; border: 1px solid transparent;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 14px; background: rgba(255,255,255,0.03); flex-shrink: 0;
+    }
+    .list-item.active-cat { background: rgba(56,189,248,0.18); border-color: rgba(56,189,248,0.45); }
+    .q-badge { font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 6px; background: rgba(250,204,21,0.18); color: var(--yellow); flex-shrink: 0; }
+
+    /* Player Customizado com HUD (Qualidade + Mbps + Failover) */
+    .player-wrap {
+      position: relative; background: #000; border: 1px solid var(--border);
+      border-radius: 14px; overflow: hidden; display: flex; flex-direction: column;
+    }
+    .player-wrap video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+    .player-hud-top {
+      position: absolute; top: 0; left: 0; right: 0; padding: 14px 18px;
+      background: linear-gradient(180deg, rgba(5,9,20,0.88) 0%, transparent 100%);
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; z-index: 5;
+    }
+    .player-hud-bottom {
+      position: absolute; bottom: 0; left: 0; right: 0; padding: 14px 18px;
+      background: linear-gradient(0deg, rgba(5,9,20,0.9) 0%, transparent 100%);
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; z-index: 5;
+    }
+    .hud-pill {
+      background: rgba(15,23,42,0.85); border: 1px solid var(--border);
+      padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+
+    .grid-cards {
+      flex: 1; min-height: 0; overflow-y: auto;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+      grid-auto-rows: max-content; align-content: start; gap: 14px; padding: 4px;
+    }
+    .poster-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      overflow: hidden; display: flex; flex-direction: column; position: relative;
+    }
+    .poster-thumb { width: 100%; aspect-ratio: 2/3; object-fit: cover; background: #0f172a; display: block; }
+    .poster-badge {
+      position: absolute; top: 8px; right: 8px;
+      background: rgba(5,9,20,0.85); color: var(--yellow);
+      border: 1px solid rgba(250,204,21,0.45); border-radius: 6px;
+      padding: 2px 6px; font-size: 11px; font-weight: 800;
+    }
+    .poster-meta { padding: 9px 10px; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Cards de Esportes (APIFut) */
+    .sports-grid {
+      flex: 1; min-height: 0; overflow-y: auto;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      grid-auto-rows: max-content; gap: 16px; padding: 4px;
+    }
+    .sport-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 18px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .sport-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
+    .sport-teams { font-size: 18px; font-weight: 800; color: #fff; display: flex; justify-content: space-between; align-items: center; }
+    .sport-channels { display: flex; flex-wrap: wrap; gap: 6px; }
+    .ch-chip { background: rgba(56,189,248,0.14); color: var(--accent); border: 1px solid rgba(56,189,248,0.3); border-radius: 8px; padding: 4px 9px; font-size: 12px; font-weight: 700; }
+
+    .search-input, select {
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: rgba(5,9,20,0.85); color: #fff; font-size: 14px;
+    }
+    .setting-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 14px 16px; border-radius: 12px; background: rgba(30,41,59,0.75); border: 1px solid var(--border);
+    }
+    .setting-row select { width: 230px; }
+
+    @media (max-width: 960px) {
+      html, body { height: auto; min-height: 100%; overflow-y: auto; overflow-x: hidden; }
+      .app {
+        height: auto; min-height: 100vh;
+        padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+        gap: 10px;
+      }
+      .topbar { gap: 8px; }
+      .topbar-left img { height: 32px; }
+      .icon-pill { width: 32px; height: 32px; font-size: 14px; }
+      .topbar-right { font-size: 11px; line-height: 1.3; }
+      .meta-line { font-size: 11px; }
+      .sub-header { margin-bottom: 6px; }
+      .sub-title { font-size: 17px; }
+      .home-layout { grid-template-columns: 1fr; gap: 10px; }
+      .home-sidebar { flex-direction: row; overflow-x: auto; padding: 6px; gap: 6px; }
+      .side-btn { padding: 8px 11px; font-size: 12px; white-space: nowrap; }
+      .hero-banner { min-height: 175px; padding: 16px; }
+      .hero-info { max-width: 100%; }
+      .hero-title { font-size: 20px; }
+      .hero-bg { width: 100%; opacity: 0.3; }
+      .strip-card { width: 106px; }
+      .strip-card img { height: 152px; }
+      .live-layout, .catalog-layout, .sports-grid { grid-template-columns: 1fr; gap: 10px; }
+      .live-layout .player-wrap { order: -1; aspect-ratio: 16/9; max-height: 210px; }
+      #liveCats, #vodCats, #seriesCats {
+        flex-direction: row; overflow-x: auto; overflow-y: hidden;
+        padding: 8px; gap: 6px; max-height: none; flex-shrink: 0;
+      }
+      #liveCats .list-item, #vodCats .list-item, #seriesCats .list-item {
+        white-space: nowrap; padding: 7px 12px; font-size: 12px;
+      }
+      #liveList { max-height: 44vh; }
+      .grid-cards { grid-template-columns: repeat(3, 1fr); gap: 8px; max-height: 62vh; }
+      .poster-meta { font-size: 11px; padding: 6px; }
+      .poster-badge { font-size: 9px; padding: 1px 5px; top: 4px; right: 4px; }
+      .player-hud-top { padding: 8px 10px; flex-wrap: wrap; gap: 6px; }
+      .player-hud-bottom { padding: 8px 10px; gap: 6px; }
+      .player-hud-bottom .btn, .player-hud-bottom select { padding: 6px 8px; font-size: 11px; }
+      .setting-row { flex-direction: column; align-items: stretch; gap: 8px; }
+      .setting-row select { width: 100%; }
+      .mac-hero { font-size: 26px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="topbar-left">
+        <img src="/assets/logo.png" alt="PlayMax TV" />
+        <div class="icon-pill focusable" onclick="openView('account')" title="Minha Conta">👤</div>
+      </div>
+      <div class="topbar-right">
+        <div class="mac-line">MAC do aparelho: <b id="hdrMac">--:--:--:--:--:--</b></div>
+        <div class="meta-line" id="hdrMeta">Vencimento: -- • Versão 8.0.0</div>
+      </div>
+    </header>
+
+    <!-- CARREGAMENTO INICIAL -->
+    <section id="view-loading" class="view active">
+      <div class="activation-wrap">
+        <div class="activation-card" style="max-width:540px">
+          <div style="font-size:38px;margin-bottom:10px">⏳</div>
+          <div style="font-size:20px;font-weight:800;margin-bottom:8px" id="loadingTitle">Conectando ao PlayMax TV...</div>
+          <p class="activation-desc" id="loadingMsg" style="margin-bottom:20px">Carregando autenticação e catálogo do servidor. Aguarde alguns segundos...</p>
+          <div class="btn-row" id="loadingActions" style="display:none">
+            <button class="btn btn-primary focusable" onclick="bootstrap(true)">🔄 Tentar Novamente</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ATIVAÇÃO -->
+    <section id="view-activation" class="view">
+      <div class="activation-wrap">
+        <div class="activation-card">
+          <div class="activation-tag" id="actStatus">Aguardando Liberação</div>
+          <div style="color:#94a3b8;font-size:13px;text-transform:uppercase;letter-spacing:1.2px">MAC Exclusivo desta Smart TV</div>
+          <div class="mac-hero" id="actMac">--:--:--:--:--:--</div>
+          <p class="activation-desc">
+            Este MAC é único e permanente para o seu aparelho. Libere no <b>Painel Unificado</b> (<span id="actPainel">painel.ricardtv.top</span>) e clique em <b>RECARREGAR</b>.
+          </p>
+          <div class="btn-row">
+            <button class="btn btn-primary focusable" id="btnReloadMac" onclick="bootstrap(true)">🔄 RECARREGAR</button>
+            <button class="btn focusable" onclick="openView('settings')">⚙️ CONFIGURAÇÕES</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOME (Estilo Streaming: Menu Lateral + Hero Banner + Recentes) -->
+    <section id="view-home" class="view">
+      <div class="home-layout">
+        <aside class="home-sidebar">
+          <button class="side-btn active-nav focusable" onclick="goHome()">🏠 Início</button>
+          <button class="side-btn focusable" onclick="openView('live')">📺 TV ao Vivo</button>
+          <button class="side-btn focusable" onclick="openView('vod')">🎬 Filmes</button>
+          <button class="side-btn focusable" onclick="openView('series')">🎞️ Séries</button>
+          <button class="side-btn focusable" onclick="openView('sports')">⚽ Esportes</button>
+          <button class="side-btn focusable" onclick="openView('account')">👤 Minha Conta</button>
+          <button class="side-btn focusable" onclick="bootstrap(true)">🔄 Atualizar</button>
+          <button class="side-btn focusable" onclick="openView('settings')">⚙️ Configurações</button>
+        </aside>
+        <div class="home-content">
+          <div class="hero-banner" id="homeHero">
+            <img class="hero-bg" id="heroImg" src="/assets/bg.svg" alt="" />
+            <div class="hero-grad"></div>
+            <div class="hero-info">
+              <div class="hero-tag" id="heroTag">⭐ DESTAQUE RECENTE</div>
+              <div class="hero-title" id="heroTitle">PlayMax TV</div>
+              <div class="hero-meta" id="heroMeta">Carregando catálogo...</div>
+              <div class="hero-actions">
+                <button class="btn btn-primary focusable" id="heroPlayBtn">▶ Assistir Agora</button>
+                <button class="btn focusable" id="heroInfoBtn">ℹ️ Mais Informações</button>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="strip-head"><span>🎬 Filmes Recentes</span><button class="back-btn focusable" onclick="openView('vod')">Ver todos →</button></div>
+            <div class="strip-row" id="homeRecentVod"></div>
+          </div>
+          <div>
+            <div class="strip-head"><span>🎞️ Séries Recentes</span><button class="back-btn focusable" onclick="openView('series')">Ver todas →</button></div>
+            <div class="strip-row" id="homeRecentSeries"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TV AO VIVO -->
+    <section id="view-live" class="view">
+      <div class="sub-header">
+        <div class="sub-title">📺 TV ao Vivo <span id="liveCount" style="font-size:14px;color:var(--muted)"></span></div>
+        <button class="back-btn focusable" onclick="goHome()">← Voltar</button>
+      </div>
+      <div class="live-layout">
+        <div class="panel-box" id="liveCats"></div>
+        <div class="panel-box">
+          <input class="search-input" id="liveSearch" placeholder="Pesquisar canal..." oninput="renderChannels()" />
+          <div id="liveList" style="display:flex;flex-direction:column;gap:6px"></div>
+        </div>
+        <div class="player-wrap" id="livePlayerWrap" style="height:100%">
+          <div class="player-hud-top">
+            <span class="hud-pill" id="liveNowTitle">1 clique: prévia • 2 cliques: tela cheia</span>
+            <span class="hud-pill" id="liveQualityPill" style="color:var(--yellow)">AUTO</span>
+          </div>
+          <video id="liveVideo" playsinline style="flex:1;min-height:0"></video>
+          <div class="player-hud-bottom">
+            <span class="hud-pill" id="liveHud" style="color:var(--accent)">Auto-Failover Ativo</span>
+            <div style="display:flex;gap:8px">
+              <button class="btn focusable" style="padding:7px 12px;font-size:12px" onclick="toggleFavoriteCurrent()">★ Favorito</button>
+              <button class="btn focusable" style="padding:7px 12px;font-size:12px" onclick="toggleFullscreen('livePlayerWrap')">⛶ Tela Cheia</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FILMES -->
+    <section id="view-vod" class="view">
+      <div class="sub-header">
+        <div class="sub-title">🎬 Filmes <span id="vodCount" style="font-size:14px;color:var(--muted)"></span></div>
+        <button class="back-btn focusable" onclick="goHome()">← Voltar</button>
+      </div>
+      <div class="catalog-layout">
+        <div class="panel-box" id="vodCats"></div>
+        <div class="panel-box" style="padding:14px;gap:12px">
+          <input class="search-input" id="vodSearch" placeholder="Pesquisar filmes..." oninput="resetVodLimit();renderVodGrid()" />
+          <div class="grid-cards" id="vodGrid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SÉRIES -->
+    <section id="view-series" class="view">
+      <div class="sub-header">
+        <div class="sub-title">🎞️ Séries <span id="seriesCount" style="font-size:14px;color:var(--muted)"></span></div>
+        <button class="back-btn focusable" onclick="goHome()">← Voltar</button>
+      </div>
+      <div class="catalog-layout">
+        <div class="panel-box" id="seriesCats"></div>
+        <div class="panel-box" style="padding:14px;gap:12px">
+          <input class="search-input" id="seriesSearch" placeholder="Pesquisar séries..." oninput="resetSeriesLimit();renderSeriesGrid()" />
+          <div class="grid-cards" id="seriesGrid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DETALHES DE FILME OU SÉRIE (Sinopse, Temporadas e Episódios) -->
+    <section id="view-detail" class="view">
+      <div class="sub-header">
+        <div class="sub-title" id="detailHeaderTitle">🎬 Detalhes</div>
+        <button class="back-btn focusable" onclick="closeDetail()">← Voltar</button>
+      </div>
+      <div class="panel-box" style="flex:1;padding:22px;gap:18px">
+        <div style="display:grid;grid-template-columns:190px 1fr;gap:22px;align-items:start">
+          <img id="detailPoster" style="width:190px;aspect-ratio:2/3;object-fit:cover;border-radius:14px;border:1px solid var(--border);background:#0f172a" />
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <h2 id="detailTitle" style="font-size:26px;font-weight:800"></h2>
+            <div id="detailMeta" style="font-size:13px;color:var(--accent)"></div>
+            <p id="detailPlot" style="font-size:14px;line-height:1.55;color:#cbd5e1;max-width:780px"></p>
+            <div class="btn-row" style="justify-content:flex-start;margin-top:8px">
+              <button class="btn btn-primary focusable" id="detailPlayBtn" style="display:none">▶ ASSISTIR</button>
+              <button class="btn focusable" id="detailFavBtn" onclick="toggleFavoriteCurrent()">★ FAVORITO</button>
+            </div>
+          </div>
+        </div>
+        <div id="detailSeasonsBox" style="display:none;flex-direction:column;gap:12px">
+          <div style="display:flex;align-items:center;gap:12px">
+            <span style="font-weight:700">Temporada:</span>
+            <select id="detailSeasonSelect" onchange="renderEpisodes()" style="width:200px"></select>
+          </div>
+          <div id="detailEpisodesList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PLAYER FULL-SCREEN CUSTOMIZADO (Áudio, Legenda, Velocidade, Qualidade + Tráfego Mbps) -->
+    <section id="view-player" class="view">
+      <div class="player-wrap" id="mainPlayerWrap" style="flex:1;min-height:0">
+        <div class="player-hud-top">
+          <span class="hud-pill" id="playerTitle">▶ Reproduzindo</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <span class="hud-pill" id="mainQualityPill" style="color:var(--yellow)">AUTO</span>
+            <span class="hud-pill" id="mainHud" style="color:var(--accent)">Conectando...</span>
+          </div>
+        </div>
+        <video id="mainVideo" autoplay playsinline style="flex:1;min-height:0"></video>
+        <div class="player-hud-bottom" style="flex-direction:column;align-items:stretch;gap:10px">
+          <div id="seekRow" style="display:flex;align-items:center;gap:12px">
+            <span id="timeCurr" style="font-size:12px;font-family:monospace;min-width:58px">00:00</span>
+            <input id="seekBar" type="range" min="0" max="100" value="0" oninput="seekToPercent(this.value)" style="flex:1;accent-color:#38bdf8;cursor:pointer;height:6px" />
+            <span id="timeTotal" style="font-size:12px;font-family:monospace;min-width:58px;text-align:right">00:00</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <button class="btn focusable" style="padding:7px 12px" onclick="seekRelative(-10)">⏪ -10s</button>
+              <button class="btn focusable" style="padding:7px 12px" onclick="togglePlayPause()">⏯ Play/Pause</button>
+              <button class="btn focusable" style="padding:7px 12px" onclick="seekRelative(10)">⏩ +10s</button>
+              <button class="btn focusable" id="btnNextEp" style="padding:7px 12px;display:none" onclick="playNextEpisode()">⏭ Próximo Ep.</button>
+              <select id="selAudio" onchange="changeAudioTrack()" style="width:auto;padding:7px 10px;font-size:12px"><option value="-1">🔊 Áudio: Padrão</option></select>
+              <select id="selSub" onchange="changeSubtitleTrack()" style="width:auto;padding:7px 10px;font-size:12px"><option value="-1">💬 Legenda: Off</option></select>
+              <select id="selSpeed" onchange="changePlaybackSpeed()" style="width:auto;padding:7px 10px;font-size:12px">
+                <option value="0.75">⚡ 0.75x</option>
+                <option value="1" selected>⚡ 1.0x</option>
+                <option value="1.25">⚡ 1.25x</option>
+                <option value="1.5">⚡ 1.5x</option>
+                <option value="2">⚡ 2.0x</option>
+              </select>
+              <button class="btn focusable" style="padding:7px 12px" onclick="toggleFavoriteCurrent()">★ Favorito</button>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn focusable" style="padding:7px 12px" onclick="toggleFullscreen('mainPlayerWrap')">⛶ Tela Cheia</button>
+              <button class="btn focusable" style="padding:7px 12px;background:rgba(239,68,68,0.28)" onclick="closeMainPlayer()">← Voltar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ESPORTES EM CARDS -->
+    <section id="view-sports" class="view">
+      <div class="sub-header">
+        <div class="sub-title">⚽ Esportes • Jogos de Hoje (APIFut)</div>
+        <button class="back-btn focusable" onclick="goHome()">← Voltar</button>
+      </div>
+      <div class="sports-grid" id="sportsList"></div>
+    </section>
+
+    <!-- CONFIGURAÇÕES -->
+    <section id="view-settings" class="view">
+      <div class="sub-header">
+        <div class="sub-title">⚙️ Configurações</div>
+        <button class="back-btn focusable" onclick="goHome()">← Voltar</button>
+      </div>
+      <div class="panel-box" style="max-width:820px;width:100%;margin:auto;padding:24px;gap:12px">
+        <div class="setting-row">
+          <div><div style="font-weight:700">📂 Agrupamento de Canais</div><div style="font-size:12px;color:var(--muted)">Agrupar canais repetidos (4K/FHD/HD/SD) + grupos inteligentes</div></div>
+          <select id="cfgGrouping" onchange="savePrefs()">
+            <option value="smart">Ativado (Agrupamento Inteligente)</option>
+            <option value="categories">Somente Categorias</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div><div style="font-weight:700">📡 Formato de Transmissão</div><div style="font-size:12px;color:var(--muted)">Protocolo usado nos canais ao vivo</div></div>
+          <select id="cfgFormat" onchange="savePrefs()">
+            <option value="m3u8">HLS (.m3u8)</option>
+            <option value="ts">MPEG-TS (.ts)</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div><div style="font-weight:700">🎞️ Qualidade Preferida ao Abrir</div><div style="font-size:12px;color:var(--muted)">Prioridade ao selecionar canais agrupados</div></div>
+          <select id="cfgQuality" onchange="savePrefs()">
+            <option value="auto">Automática</option>
+            <option value="4K">4K (UHD)</option>
+            <option value="FHD">FHD (1080p)</option>
+            <option value="HD">HD (720p)</option>
+            <option value="SD">SD</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div><div style="font-weight:700">🔄 Troca Automática em Instabilidade</div><div style="font-size:12px;color:var(--muted)">Acionar variante/DNS backup automaticamente se travar</div></div>
+          <select id="cfgFailover" onchange="savePrefs()">
+            <option value="on">Ativada (Auto-Failover)</option>
+            <option value="off">Desativada</option>
+          </select>
+        </div>
+        <div class="setting-row focusable" onclick="openSpeedtest()">
+          <div><div style="font-weight:700">⚡ Teste de Velocidade</div><div style="font-size:12px;color:var(--muted)">Mede download, upload e latência desta Smart TV</div></div>
+          <span class="q-badge" style="background:rgba(34,197,94,0.2);color:#4ade80;padding:6px 12px">ABRIR TESTE</span>
+        </div>
+        <div class="setting-row focusable" onclick="bootstrap(true)">
+          <div><div style="font-weight:700">🔄 Recarregar Catálogo & Credenciais</div><div style="font-size:12px;color:var(--muted)">Sincroniza novamente com o Painel Unificado</div></div>
+          <span class="q-badge" style="padding:6px 12px">SINCRONIZAR</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- MINHA CONTA -->
+    <section id="view-account" class="view">
+      <div class="sub-header">
+        <div class="sub-title">👤 Minha Conta</div>
+        <button class="back-btn focusable" onclick="goHome()">← Voltar</button>
+      </div>
+      <div class="activation-card" style="max-width:720px;margin:auto;text-align:left">
+        <div style="font-size:14px;color:var(--muted)">MAC do Aparelho</div>
+        <div class="mac-hero" style="font-size:34px" id="accMac">--</div>
+        <div id="accDetails" style="display:grid;gap:10px;font-size:15px;color:#e2e8f0;margin:16px 0 24px"></div>
+        <div class="btn-row" style="justify-content:flex-start">
+          <button class="btn btn-primary focusable" id="btnAccReload" onclick="bootstrap(true)">🔄 Recarregar Dados</button>
+          <button class="btn focusable" onclick="openView('settings')">⚙️ Configurações</button>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div class="toast-bar" id="toastBar"></div>
+
+<script>
+var state = {
+  data: null, activeCat: "all", activeVodCat: "all", activeSeriesCat: "all",
+  vodLimit: 120, seriesLimit: 120,
+  broadcastersFilter: "", hls: null, mainHls: null, catalogView: "home", playerReturnView: "home",
+  currentMedia: null, favorites: {}, history: []
+};
+var params = new URLSearchParams(window.location.search);
+var deviceIdParam = params.get("device_id") || "";
+
+function resetVodLimit() { state.vodLimit = 120; }
+function resetSeriesLimit() { state.seriesLimit = 120; }
+
+function getPrefs() {
+  return {
+    grouping: localStorage.getItem("pm_grouping") || "smart",
+    format: localStorage.getItem("pm_format") || "m3u8",
+    quality: localStorage.getItem("pm_quality") || "auto",
+    failover: localStorage.getItem("pm_failover") || "on"
+  };
+}
+function loadPrefsUI() {
+  var p = getPrefs();
+  document.getElementById("cfgGrouping").value = p.grouping;
+  document.getElementById("cfgFormat").value = p.format;
+  document.getElementById("cfgQuality").value = p.quality;
+  document.getElementById("cfgFailover").value = p.failover;
+}
+function savePrefs() {
+  localStorage.setItem("pm_grouping", document.getElementById("cfgGrouping").value);
+  localStorage.setItem("pm_format", document.getElementById("cfgFormat").value);
+  localStorage.setItem("pm_quality", document.getElementById("cfgQuality").value);
+  localStorage.setItem("pm_failover", document.getElementById("cfgFailover").value);
+}
+
+function loadLocalSync() {
+  try { state.favorites = JSON.parse(localStorage.getItem("pm_favs") || "{}"); } catch (_) { state.favorites = {}; }
+  try { state.history = JSON.parse(localStorage.getItem("pm_hist") || "[]"); } catch (_) { state.history = []; }
+}
+function toggleFavoriteCurrent() {
+  if (!state.currentMedia) return;
+  var m = state.currentMedia;
+  var key = m.type + ":" + String(m.id);
+  var isFav = !state.favorites[key];
+  if (!isFav) delete state.favorites[key];
+  else state.favorites[key] = m;
+  localStorage.setItem("pm_favs", JSON.stringify(state.favorites));
+  if (state.data && state.data.account && state.data.account.username) {
+    fetch("/api/app/favorites?profile_id=" + encodeURIComponent(state.data.account.username), {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        profile_id: state.data.account.username,
+        stream_id: Number(m.id) || m.id,
+        stream_type: (m.type === "vod" ? "movie" : m.type),
+        is_favorite: isFav
+      })
+    }).catch(function () {});
+  }
+}
+function pushHistory(m) {
+  state.currentMedia = m;
+  var sid = String(m.id);
+  state.history = [{ type: m.type, id: sid, title: m.title }].concat(state.history.filter(function (x) { return !(x.type === m.type && String(x.id) === sid); })).slice(0, 60);
+  localStorage.setItem("pm_hist", JSON.stringify(state.history));
+  if (state.data && state.data.account && state.data.account.username) {
+    fetch("/api/app/progress?profile_id=" + encodeURIComponent(state.data.account.username), {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        profile_id: state.data.account.username,
+        stream_id: Number(m.id) || m.id,
+        stream_type: (m.type === "vod" ? "movie" : m.type),
+        current_time: 1,
+        duration: 0,
+        device: "Play Max"
+      })
+    }).catch(function () {});
+  }
+}
+
+function stopLivePreview() {
+  if (state.hls) { try { state.hls.destroy(); } catch (_) {} state.hls = null; }
+  var lv = document.getElementById("liveVideo");
+  if (lv) { lv.onerror = null; lv.pause(); lv.removeAttribute("src"); lv.load(); }
+}
+
+function showView(id) {
+  if (id !== "live") stopLivePreview();
+  document.querySelectorAll(".view").forEach(function (v) { v.classList.remove("active"); });
+  document.getElementById("view-" + id).classList.add("active");
+}
+function goHome() {
+  if (state.data && state.data.authenticated) showView("home");
+  else showView("activation");
+}
+function openView(name) {
+  if (name === "live") {
+    if (!state.broadcastersFilter && !state.liveRestored) {
+      state.liveRestored = true;
+      try {
+        var lastCh = JSON.parse(localStorage.getItem("pm_last_channel") || "null");
+        if (lastCh && lastCh.category_id) state.activeCat = lastCh.category_id;
+      } catch (_) {}
+    }
+    renderLiveView();
+  }
+  if (name === "vod") renderVodView();
+  if (name === "series") renderSeriesView();
+  if (name === "sports") renderSportsView();
+  if (name === "account") renderAccountView();
+  if (name === "settings") loadPrefsUI();
+  showView(name);
+}
+function openSpeedtest() {
+  var mac = state.data ? state.data.mac : deviceIdParam;
+  window.location.href = "/plugins/speedtest.html?device_id=" + encodeURIComponent(mac) + "&return_to=/app/index.html";
+}
+function showToast(msg) {
+  var el = document.getElementById("toastBar");
+  if (!el) return;
+  el.textContent = msg;
+  el.style.display = "block";
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(function () { el.style.display = "none"; }, 3500);
+}
+
+function getConnectionLabel() {
+  var nc = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+  if (nc && nc.type) {
+    var t = String(nc.type).toLowerCase();
+    if (t === "wifi") return "Wi-Fi";
+    if (t === "ethernet") return "Cabo / Ethernet";
+    if (t === "cellular") return "Dados Móveis";
+  }
+  return "Wi-Fi / Rede";
+}
+
+function reportEvent(evName, channelName, extra) {
+  var mac = state.data ? state.data.mac : deviceIdParam;
+  var conn = getConnectionLabel();
+  var body = {
+    device_id: mac,
+    user_agent: navigator.userAgent,
+    app_version: "8.0.0",
+    event: evName,
+    current_channel: channelName || null,
+    username: (state.data && state.data.account && state.data.account.username) ? state.data.account.username : null,
+    connection_type: conn
+  };
+  if (extra) {
+    if (extra.media_type) body.media_type = extra.media_type;
+    if (extra.category) body.category = extra.category;
+    if (extra.series_name) body.series_name = extra.series_name;
+    if (extra.episode_name) body.episode_name = extra.episode_name;
+  }
+  fetch("/api/telemetry/device", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  }).catch(function () {});
+}
+function reportError(errType, errMsg, stack, mediaTitle, streamUrl) {
+  var mac = state.data ? state.data.mac : deviceIdParam;
+  fetch("/api/telemetry/error", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ device_id: mac, error_type: errType, error_message: errMsg, stack_trace: stack || "", channel_or_title: mediaTitle || "", stream_url: streamUrl || "" })
+  }).catch(function () {});
+}
+
+async function bootstrap(forceRefresh) {
+  loadLocalSync();
+  if (forceRefresh) showToast("⏳ Sincronizando com o Painel Unificado...");
+  var qp = [];
+  if (deviceIdParam) qp.push("device_id=" + encodeURIComponent(deviceIdParam));
+  if (forceRefresh) qp.push("refresh=1");
+  var q = qp.length ? ("?" + qp.join("&")) : "";
+  try {
+    var res = await fetch("/api/app/bootstrap" + q, { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    var d = await res.json();
+    state.data = d;
+    document.getElementById("hdrMac").textContent = d.mac;
+    document.getElementById("hdrMeta").textContent = "Vencimento: " + d.account.expires_at + " • Versão " + d.version;
+    document.getElementById("actMac").textContent = d.mac;
+    document.getElementById("actStatus").textContent = d.account.status;
+    document.getElementById("actPainel").textContent = d.painel_url;
+    if (state.data && state.data.account && state.data.account.username) {
+      var u = encodeURIComponent(state.data.account.username);
+      fetch("/api/app/favorites?profile_id=" + u).then(function (r) { return r.json(); }).then(function (fd) {
+        var box = fd && fd.data ? fd.data : fd;
+        if (box && !Array.isArray(box)) {
+          (box.movie || []).forEach(function (id) { state.favorites["vod:" + String(id)] = { type: "vod", id: String(id) }; });
+          (box.series || []).forEach(function (id) { state.favorites["series:" + String(id)] = { type: "series", id: String(id) }; });
+          (box.live || []).forEach(function (id) { state.favorites["live:" + String(id)] = { type: "live", id: String(id) }; });
+          localStorage.setItem("pm_favs", JSON.stringify(state.favorites));
+        } else if (fd && Array.isArray(fd.items)) {
+          fd.items.forEach(function (it) {
+            var k = (it.item_type || "vod") + ":" + String(it.item_id);
+            state.favorites[k] = { type: it.item_type || "vod", id: String(it.item_id), title: it.title };
+          });
+          localStorage.setItem("pm_favs", JSON.stringify(state.favorites));
+        }
+      }).catch(function () {});
+      fetch("/api/app/progress?profile_id=" + u).then(function (r) { return r.json(); }).then(function (pd) {
+        var arr = (pd && Array.isArray(pd.data)) ? pd.data : ((pd && Array.isArray(pd.items)) ? pd.items : []);
+        arr.forEach(function (it) {
+          var sid = it.series_id && Number(it.series_id) > 0 ? String(it.series_id) : String(it.stream_id || it.item_id || "");
+          if (!sid || sid === "0") return;
+          var st = String(it.stream_type || it.item_type || "movie").toLowerCase();
+          var tp = st === "live" ? "live" : ((it.series_id > 0 || st.indexOf("seri") !== -1 || it.season_num > 0) ? "series" : "vod");
+          if (!state.history.some(function (h) { return h.type === tp && String(h.id) === sid; })) {
+            state.history.push({ type: tp, id: sid, title: it.title || "" });
+          }
+        });
+        localStorage.setItem("pm_hist", JSON.stringify(state.history.slice(0, 60)));
+      }).catch(function () {});
+    }
+    renderHomeView();
+    var activeView = document.querySelector(".view.active");
+    if (forceRefresh && activeView && activeView.id === "view-account" && d.authenticated) {
+      renderAccountView();
+      showToast("✅ Dados e catálogo sincronizados!");
+    } else {
+      showView(d.authenticated ? "home" : "activation");
+      if (forceRefresh) showToast(d.authenticated ? "✅ Catálogo atualizado!" : "⚠️ Dispositivo ainda aguardando liberação.");
+    }
+  } catch (err) {
+    document.getElementById("loadingTitle").textContent = "⚠️ Falha ao carregar";
+    document.getElementById("loadingMsg").textContent = "Não foi possível conectar ao servidor (" + (err && err.message ? err.message : "Erro de rede") + ").";
+    document.getElementById("loadingActions").style.display = "flex";
+    showView("loading");
+    showToast("❌ Erro ao sincronizar: " + (err && err.message ? err.message : "Erro"));
+  }
+}
+
+function renderHomeView() {
+  var d = state.data;
+  if (!d || !d.authenticated) return;
+  var vods = d.vods || [];
+  var series = d.series || [];
+  window._filteredVods = vods;
+  window._filteredSeries = series;
+  var feat = vods[0] || series[0];
+  if (feat) {
+    var isVod = !!vods[0];
+    document.getElementById("heroTag").textContent = isVod ? "🎬 FILME EM DESTAQUE" : "🎞️ SÉRIE EM DESTAQUE";
+    document.getElementById("heroTitle").textContent = feat.title;
+    document.getElementById("heroMeta").textContent = "Qualidade " + (feat.quality || "HD") + " • Disponível agora no seu catálogo";
+    document.getElementById("heroImg").src = feat.poster || "/assets/bg.svg";
+    document.getElementById("heroPlayBtn").onclick = function () {
+      state.catalogView = "home";
+      if (isVod) openVodDetail(0); else openSeriesDetail(0);
+    };
+    document.getElementById("heroInfoBtn").onclick = function () {
+      state.catalogView = "home";
+      if (isVod) openVodDetail(0); else openSeriesDetail(0);
+    };
+  }
+  document.getElementById("homeRecentVod").innerHTML = vods.slice(0, 14).map(function (v, i) {
+    return '<div class="strip-card focusable" onclick="state.catalogView=\'home\';openVodDetail(' + i + ')">' +
+      '<span class="poster-badge">' + (v.quality || "HD") + '</span>' +
+      '<img loading="lazy" src="' + (v.poster || "/assets/bg.svg") + '" alt="" />' +
+      '<div class="poster-meta">' + v.title + '</div></div>';
+  }).join("") || '<div style="color:var(--muted);font-size:13px">Nenhum filme disponível.</div>';
+
+  document.getElementById("homeRecentSeries").innerHTML = series.slice(0, 14).map(function (s, i) {
+    return '<div class="strip-card focusable" onclick="state.catalogView=\'home\';openSeriesDetail(' + i + ')">' +
+      '<span class="poster-badge">' + (s.quality || "HD") + '</span>' +
+      '<img loading="lazy" src="' + (s.cover || s.poster || "/assets/bg.svg") + '" alt="" />' +
+      '<div class="poster-meta">' + s.title + '</div></div>';
+  }).join("") || '<div style="color:var(--muted);font-size:13px">Nenhuma série disponível.</div>';
+}
+
+function renderLiveView() {
+  var d = state.data; if (!d) return;
+  var p = getPrefs();
+  var smart = p.grouping === "smart" ? [
+    { id: "all", name: "Todos" },
+    { id: "jogos", name: "⚽ JOGOS DO DIA" },
+    { id: "watched", name: "Assistidos" },
+    { id: "favorites", name: "★ Favoritos" }
+  ] : [{ id: "all", name: "Todos" }];
+  var cats = smart.concat(d.live_categories || []);
+  document.getElementById("liveCats").innerHTML = cats.map(function (c) {
+    var cls = "list-item focusable" + (state.activeCat === c.id ? " active-cat" : "");
+    return '<div class="' + cls + '" onclick="selectCat(\'' + c.id + '\')">' + c.name + '</div>';
+  }).join("");
+  renderChannels();
+}
+function selectCat(id) { state.activeCat = id; state.broadcastersFilter = ""; renderLiveView(); }
+
+function renderChannels() {
+  var d = state.data;
+  var q = (document.getElementById("liveSearch").value || "").toUpperCase();
+  var list = (d.channels || []).filter(function (ch) {
+    if (q && ch.name.toUpperCase().indexOf(q) === -1) return false;
+    if (state.broadcastersFilter) {
+      var parts = state.broadcastersFilter.toUpperCase().split(",").map(function (s) { return s.trim(); }).filter(Boolean);
+      return parts.some(function (b) { return ch.name.toUpperCase().indexOf(b.replace("+", "")) !== -1; });
+    }
+    if (state.activeCat === "favorites") {
+      return !!state.favorites["live:" + String(ch.id)] || (ch.variants || []).some(function (v) { return !!state.favorites["live:" + String(v.id)]; });
+    }
+    if (state.activeCat === "watched") {
+      return state.history.some(function (h) {
+        return h.type === "live" && (String(h.id) === String(ch.id) || (ch.variants || []).some(function (v) { return String(v.id) === String(h.id); }));
+      });
+    }
+    if (state.activeCat === "jogos") {
+      var u = ch.name.toUpperCase();
+      return u.indexOf("SPORT") !== -1 || u.indexOf("ESPORT") !== -1 || u.indexOf("ESPN") !== -1 || u.indexOf("PREMIERE") !== -1 || u.indexOf("CAZÉ") !== -1;
+    }
+    if (state.activeCat !== "all") return ch.category_id === state.activeCat;
+    return true;
+  });
+  var lastId = null;
+  try { var lc = JSON.parse(localStorage.getItem("pm_last_channel") || "null"); if (lc) lastId = String(lc.id); } catch (_) {}
+  if (!q && lastId) {
+    var lastIdx = list.findIndex(function (ch) {
+      return String(ch.id) === lastId || (ch.variants || []).some(function (v) { return String(v.id) === lastId; });
+    });
+    if (lastIdx > 0) {
+      var foundCh = list.splice(lastIdx, 1)[0];
+      list.unshift(foundCh);
+    }
+  }
+  document.getElementById("liveCount").textContent = "(" + list.length + ")";
+  document.getElementById("liveList").innerHTML = list.slice(0, 150).map(function (ch, idx) {
+    var labels = (ch.variants && ch.variants.length > 1)
+      ? ch.variants.map(function (v) { return v.quality; }).filter(Boolean).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(" • ")
+      : ch.quality;
+    var badge = labels ? '<span class="q-badge">' + labels + '</span>' : '';
+    var isLast = lastId && (String(ch.id) === lastId || (ch.variants || []).some(function (v) { return String(v.id) === lastId; }));
+    var cls = "list-item focusable" + (isLast ? " active-cat" : "");
+    return '<div class="' + cls + '" data-ch-idx="' + idx + '" onclick="playChannel(' + idx + ', false)" ondblclick="playChannel(' + idx + ', true)">' +
+      '<span>' + ch.name + '</span>' + badge + '</div>';
+  }).join("") || '<div style="color:var(--muted);padding:12px">Nenhum canal encontrado.</div>';
+  window._filteredChannels = list;
+  var liveListEl = document.getElementById("liveList");
+  if (liveListEl) liveListEl.scrollTop = 0;
+}
+
+function buildOrderedSources(ch, prefs) {
+  var sources = [];
+  if (ch.variants && ch.variants.length > 0) {
+    var ordered = ch.variants.slice();
+    if (prefs.quality !== "auto") {
+      ordered.sort(function (a, b) {
+        return (a.quality === prefs.quality ? 0 : 1) - (b.quality === prefs.quality ? 0 : 1);
+      });
+    }
+    ordered.forEach(function (v) {
+      sources.push(v.primary_url);
+      if (prefs.failover === "on" && v.backup_urls) sources = sources.concat(v.backup_urls);
+    });
+  } else {
+    sources.push(ch.primary_url);
+    if (prefs.failover === "on" && ch.backup_urls) sources = sources.concat(ch.backup_urls);
+  }
+  sources = sources.filter(Boolean);
+  if (prefs.format === "ts") sources = sources.map(function (u) { return u.replace(/\.m3u8$/i, ".ts"); });
+  return sources;
+}
+
+function playChannel(idx, openFull) {
+  var ch = (window._filteredChannels || [])[idx]; if (!ch) return;
+  try { localStorage.setItem("pm_last_channel", JSON.stringify({ id: ch.id, category_id: ch.category_id, name: ch.name })); } catch (_) {}
+  document.querySelectorAll("#liveList .list-item").forEach(function (el) { el.classList.remove("active-cat"); });
+  var selEl = document.querySelector('#liveList .list-item[data-ch-idx="' + idx + '"]');
+  if (selEl) selEl.classList.add("active-cat");
+  pushHistory({ type: "live", id: ch.id, title: ch.name });
+  var catObj = (state.data && state.data.live_categories || []).find(function (c) { return c.id === ch.category_id; });
+  reportEvent("play_channel", ch.name, { media_type: "Canal", category: catObj ? catObj.name : "TV ao Vivo" });
+  var prefs = getPrefs();
+  var sources = buildOrderedSources(ch, prefs);
+  if (openFull) {
+    stopLivePreview();
+    state.playerReturnView = "live";
+    document.getElementById("playerTitle").textContent = "📺 " + ch.name;
+    document.getElementById("mainQualityPill").textContent = ch.quality || "AUTO";
+    showView("player");
+    playStreamInElement(document.getElementById("mainVideo"), document.getElementById("mainHud"), document.getElementById("mainQualityPill"), sources, 0, ch.name, true);
+    toggleFullscreen("mainPlayerWrap");
+  } else {
+    document.getElementById("liveNowTitle").textContent = ch.name;
+    document.getElementById("liveQualityPill").textContent = ch.quality || "AUTO";
+    playStreamInElement(document.getElementById("liveVideo"), document.getElementById("liveHud"), document.getElementById("liveQualityPill"), sources, 0, ch.name, true);
+  }
+}
+
+function playStreamInElement(video, hud, qPill, sources, idx, title, isLive) {
+  if (idx >= sources.length) {
+    hud.textContent = "Canal indisponível no momento.";
+    reportError("StreamPlaybackError", "Todas as fontes falharam para " + title, "Fontes: " + sources.join(" | "), title, sources[0]);
+    return;
+  }
+  var rawUrl = sources[idx];
+  var src = "/proxy/stream?url=" + encodeURIComponent(rawUrl) + "&title=" + encodeURIComponent(title) + "&device_id=" + encodeURIComponent(state.data.mac);
+  hud.textContent = "Conectando...";
+
+  var isHls = rawUrl.toLowerCase().indexOf(".m3u8") !== -1 || isLive;
+  if (isHls && window.Hls && window.Hls.isSupported()) {
+    if (isLive && state.hls) state.hls.destroy();
+    if (!isLive && state.mainHls) state.mainHls.destroy();
+    var h = new Hls({ enableWorker: true, lowLatencyMode: false, maxBufferLength: 30, maxMaxBufferLength: 60 });
+    if (isLive) state.hls = h; else state.mainHls = h;
+    h.loadSource(src);
+    h.attachMedia(video);
+    h.on(Hls.Events.MANIFEST_PARSED, function (_, data) {
+      if (data && data.levels && data.levels[0] && data.levels[0].height) {
+        qPill.textContent = data.levels[0].height + "p";
+      }
+      populateTracks(h, video);
+      video.play().catch(function () {});
+    });
+    h.on(Hls.Events.FRAG_LOADED, function (_, data) {
+      if (data && data.frag && data.frag.stats) {
+        var bytes = data.frag.stats.total || 0;
+        var ms = (data.frag.stats.loading.end - data.frag.stats.loading.start) || 1;
+        var mbps = ((bytes * 8) / (ms / 1000) / 1e6).toFixed(1);
+        hud.textContent = (isLive ? "AO VIVO" : "REPRODUZINDO") + " • " + mbps + " Mbps";
+      }
+    });
+    h.on(Hls.Events.ERROR, function (_, data) {
+      if (data.fatal) {
+        reportError("HlsFatalError", data.type + " / " + data.details, "Fonte #" + (idx + 1) + ": " + rawUrl, title, rawUrl);
+        if (getPrefs().failover === "on") {
+          playStreamInElement(video, hud, qPill, sources, idx + 1, title, isLive);
+        }
+      }
+    });
+  } else {
+    video.src = src;
+    video.onplaying = function () {
+      if (video.videoHeight) qPill.textContent = video.videoHeight + "p";
+      populateTracks(null, video);
+      hud.textContent = "REPRODUZINDO";
+    };
+    video.onerror = function () {
+      reportError("NativeVideoError", "Erro no elemento video nativo", "Fonte #" + (idx + 1) + ": " + rawUrl, title, rawUrl);
+      if (getPrefs().failover === "on") playStreamInElement(video, hud, qPill, sources, idx + 1, title, isLive);
+    };
+    video.play().catch(function () {});
+  }
+}
+
+function toggleFullscreen(wrapId) {
+  var el = document.getElementById(wrapId);
+  if (!document.fullscreenElement) {
+    if (el.requestFullscreen) el.requestFullscreen();
+  } else {
+    if (document.exitFullscreen) document.exitFullscreen();
+  }
+}
+function togglePlayPause() {
+  var v = document.getElementById("mainVideo");
+  if (v.paused) v.play(); else v.pause();
+}
+
+function renderVodView() {
+  var d = state.data; if (!d) return;
+  var cats = [
+    { id: "all", name: "Todas (Mais Recentes)" },
+    { id: "favorites", name: "★ Favoritos" },
+    { id: "watched", name: "Histórico (Assistidos)" }
+  ].concat(d.vod_categories || []);
+  document.getElementById("vodCats").innerHTML = cats.map(function (c) {
+    var cls = "list-item focusable" + (state.activeVodCat === c.id ? " active-cat" : "");
+    return '<div class="' + cls + '" onclick="state.activeVodCat=\'' + c.id + '\';resetVodLimit();renderVodView()">' + c.name + '</div>';
+  }).join("");
+  renderVodGrid();
+}
+function renderVodGrid() {
+  var d = state.data;
+  var q = (document.getElementById("vodSearch").value || "").toUpperCase();
+  var list = (d.vods || []).filter(function (v) {
+    if (q && v.title.toUpperCase().indexOf(q) === -1) return false;
+    if (state.activeVodCat === "favorites") return !!state.favorites["vod:" + String(v.id)];
+    if (state.activeVodCat === "watched") return state.history.some(function (h) { return h.type === "vod" && String(h.id) === String(v.id); });
+    if (state.activeVodCat !== "all" && v.category_id !== state.activeVodCat) return false;
+    return true;
+  });
+  document.getElementById("vodCount").textContent = "(" + list.length + ")";
+  window._filteredVods = list;
+  var html = list.slice(0, state.vodLimit).map(function (v, idx) {
+    var img = v.poster ? '<img class="poster-thumb" loading="lazy" src="' + v.poster + '" />' : '<div class="poster-thumb" style="display:flex;align-items:center;justify-content:center;font-size:44px">🎬</div>';
+    var badge = v.quality ? '<span class="poster-badge">' + v.quality + '</span>' : '';
+    return '<div class="poster-card focusable" onclick="openVodPlayer(' + idx + ')">' + badge + img +
+      '<div class="poster-meta" title="' + v.title + '">' + v.title + '</div></div>';
+  }).join("");
+  if (list.length > state.vodLimit) {
+    html += '<div style="grid-column:1/-1;text-align:center;padding:12px"><button class="btn btn-primary focusable" onclick="state.vodLimit+=120;renderVodGrid()">Carregar mais filmes (' + (list.length - state.vodLimit) + ' restantes)</button></div>';
+  }
+  document.getElementById("vodGrid").innerHTML = html || '<div style="color:var(--muted);padding:16px">Nenhum filme encontrado.</div>';
+}
+
+async function openVodPlayer(idx) {
+  var v = (window._filteredVods || [])[idx]; if (!v) return;
+  state.catalogView = "vod";
+  state.currentMedia = { type: "vod", id: v.id, title: v.title };
+  state.currentSeriesEpisodes = null;
+  document.getElementById("detailHeaderTitle").textContent = "🎬 Filme";
+  document.getElementById("detailTitle").textContent = v.title;
+  document.getElementById("detailPoster").src = v.poster || "";
+  document.getElementById("detailMeta").textContent = v.quality || "HD";
+  document.getElementById("detailPlot").textContent = "Carregando sinopse...";
+  document.getElementById("detailSeasonsBox").style.display = "none";
+  var playBtn = document.getElementById("detailPlayBtn");
+  playBtn.style.display = "inline-flex";
+  playBtn.onclick = function () { startVodPlayback(v); };
+  showView("detail");
+
+  try {
+    var r = await fetch("/api/app/vod-info?device_id=" + encodeURIComponent(state.data.mac) + "&id=" + encodeURIComponent(v.id));
+    var res = await r.json();
+    if (res && res.detail) {
+      var dt = res.detail;
+      document.getElementById("detailMeta").textContent = [dt.release_date, dt.genre, dt.duration, dt.rating ? ("⭐ " + dt.rating) : "", v.quality].filter(Boolean).join("  •  ");
+      document.getElementById("detailPlot").textContent = dt.plot || "Sem sinopse cadastrada.";
+    } else {
+      document.getElementById("detailPlot").textContent = "Clique em Assistir para iniciar a reprodução.";
+    }
+  } catch (_) {
+    document.getElementById("detailPlot").textContent = "Clique em Assistir para iniciar a reprodução.";
+  }
+}
+
+function startVodPlayback(v) {
+  pushHistory({ type: "vod", id: v.id, title: v.title });
+  var catObj = (state.data && state.data.vod_categories || []).find(function (c) { return c.id === v.category_id; });
+  reportEvent("play_movie", v.title, { media_type: "Filme", category: catObj ? catObj.name : "Filmes" });
+  state.playerReturnView = "detail";
+  document.getElementById("btnNextEp").style.display = "none";
+  document.getElementById("playerTitle").textContent = "🎬 " + v.title;
+  document.getElementById("mainQualityPill").textContent = v.quality || "AUTO";
+  showView("player");
+  var sources = [v.stream_url].concat(v.backup_urls || []).filter(Boolean);
+  playStreamInElement(document.getElementById("mainVideo"), document.getElementById("mainHud"), document.getElementById("mainQualityPill"), sources, 0, v.title, false);
+}
+
+function closeDetail() {
+  showView(state.catalogView || "home");
+}
+
+function populateTracks(h, video) {
+  var selA = document.getElementById("selAudio");
+  var selS = document.getElementById("selSub");
+  selA.innerHTML = '<option value="-1">🔊 Áudio: Padrão</option>';
+  selS.innerHTML = '<option value="-1">💬 Legenda: Off</option>';
+  if (h && h.audioTracks && h.audioTracks.length) {
+    h.audioTracks.forEach(function (t, i) {
+      selA.innerHTML += '<option value="' + i + '">🔊 ' + (t.name || t.lang || ("Faixa " + (i + 1))) + '</option>';
+    });
+    selA.value = String(h.audioTrack);
+  }
+  if (h && h.subtitleTracks && h.subtitleTracks.length) {
+    h.subtitleTracks.forEach(function (t, i) {
+      selS.innerHTML += '<option value="' + i + '">💬 ' + (t.name || t.lang || ("Legenda " + (i + 1))) + '</option>';
+    });
+    selS.value = String(h.subtitleTrack);
+  } else if (video && video.textTracks && video.textTracks.length) {
+    for (var j = 0; j < video.textTracks.length; j++) {
+      var tt = video.textTracks[j];
+      selS.innerHTML += '<option value="' + j + '">💬 ' + (tt.label || tt.language || ("Legenda " + (j + 1))) + '</option>';
+    }
+  }
+}
+function changeAudioTrack() {
+  var idx = parseInt(document.getElementById("selAudio").value, 10);
+  if (state.mainHls && idx >= 0) state.mainHls.audioTrack = idx;
+}
+function changeSubtitleTrack() {
+  var idx = parseInt(document.getElementById("selSub").value, 10);
+  if (state.mainHls) { state.mainHls.subtitleTrack = idx; return; }
+  var v = document.getElementById("mainVideo");
+  for (var i = 0; i < v.textTracks.length; i++) {
+    v.textTracks[i].mode = (i === idx) ? "showing" : "disabled";
+  }
+}
+function changePlaybackSpeed() {
+  var spd = parseFloat(document.getElementById("selSpeed").value || "1");
+  document.getElementById("mainVideo").playbackRate = spd;
+}
+function formatTime(sec) {
+  if (!isFinite(sec) || sec < 0) return "00:00";
+  var s = Math.floor(sec);
+  var h = Math.floor(s / 3600);
+  var m = Math.floor((s % 3600) / 60);
+  var r = s % 60;
+  var mm = (m < 10 ? "0" : "") + m;
+  var rr = (r < 10 ? "0" : "") + r;
+  return h > 0 ? (h + ":" + mm + ":" + rr) : (mm + ":" + rr);
+}
+function seekRelative(delta) {
+  var v = document.getElementById("mainVideo");
+  if (v && isFinite(v.duration)) {
+    v.currentTime = Math.max(0, Math.min(v.duration, v.currentTime + delta));
+  }
+}
+function seekToPercent(pct) {
+  var v = document.getElementById("mainVideo");
+  if (v && isFinite(v.duration) && v.duration > 0) {
+    v.currentTime = (parseFloat(pct) / 100) * v.duration;
+  }
+}
+(function bindSeekTimer() {
+  var v = document.getElementById("mainVideo");
+  if (!v) return;
+  v.addEventListener("timeupdate", function () {
+    document.getElementById("timeCurr").textContent = formatTime(v.currentTime);
+    document.getElementById("timeTotal").textContent = formatTime(v.duration);
+    if (isFinite(v.duration) && v.duration > 0) {
+      document.getElementById("seekBar").value = String((v.currentTime / v.duration) * 100);
+    }
+  });
+})();
+
+function closeMainPlayer() {
+  var v = document.getElementById("mainVideo");
+  v.onerror = null;
+  v.pause();
+  v.removeAttribute("src");
+  v.load();
+  if (state.mainHls) { state.mainHls.destroy(); state.mainHls = null; }
+  if (document.fullscreenElement && document.exitFullscreen) {
+    document.exitFullscreen().catch(function () {});
+  }
+  showView(state.playerReturnView || "home");
+}
+
+function renderSeriesView() {
+  var d = state.data; if (!d) return;
+  var cats = [
+    { id: "all", name: "Todas (Mais Recentes)" },
+    { id: "favorites", name: "★ Favoritos" },
+    { id: "watched", name: "Histórico (Assistidos)" }
+  ].concat(d.series_categories || []);
+  document.getElementById("seriesCats").innerHTML = cats.map(function (c) {
+    var cls = "list-item focusable" + (state.activeSeriesCat === c.id ? " active-cat" : "");
+    return '<div class="' + cls + '" onclick="state.activeSeriesCat=\'' + c.id + '\';resetSeriesLimit();renderSeriesView()">' + c.name + '</div>';
+  }).join("");
+  renderSeriesGrid();
+}
+function renderSeriesGrid() {
+  var d = state.data;
+  var q = (document.getElementById("seriesSearch").value || "").toUpperCase();
+  var list = (d.series || []).filter(function (s) {
+    if (q && s.title.toUpperCase().indexOf(q) === -1) return false;
+    if (state.activeSeriesCat === "favorites") return !!state.favorites["series:" + String(s.id)];
+    if (state.activeSeriesCat === "watched") return state.history.some(function (h) { return h.type === "series" && String(h.id) === String(s.id); });
+    if (state.activeSeriesCat !== "all" && s.category_id !== state.activeSeriesCat) return false;
+    return true;
+  });
+  document.getElementById("seriesCount").textContent = "(" + list.length + ")";
+  window._filteredSeries = list;
+  var html = list.slice(0, state.seriesLimit).map(function (s, idx) {
+    var img = s.cover ? '<img class="poster-thumb" loading="lazy" src="' + s.cover + '" />' : '<div class="poster-thumb" style="display:flex;align-items:center;justify-content:center;font-size:44px">🎞️</div>';
+    var badge = s.quality ? '<span class="poster-badge">' + s.quality + '</span>' : '';
+    return '<div class="poster-card focusable" onclick="openSeriesDetail(' + idx + ')">' + badge + img +
+      '<div class="poster-meta" title="' + s.title + '">' + s.title + '</div></div>';
+  }).join("");
+  if (list.length > state.seriesLimit) {
+    html += '<div style="grid-column:1/-1;text-align:center;padding:12px"><button class="btn btn-primary focusable" onclick="state.seriesLimit+=120;renderSeriesGrid()">Carregar mais séries (' + (list.length - state.seriesLimit) + ' restantes)</button></div>';
+  }
+  document.getElementById("seriesGrid").innerHTML = html || '<div style="color:var(--muted);padding:16px">Nenhuma série encontrada.</div>';
+}
+
+async function openSeriesDetail(idx) {
+  var s = (window._filteredSeries || [])[idx]; if (!s) return;
+  state.catalogView = "series";
+  state.currentMedia = { type: "series", id: s.id, title: s.title };
+  document.getElementById("detailHeaderTitle").textContent = "🎞️ Série";
+  document.getElementById("detailTitle").textContent = s.title;
+  document.getElementById("detailPoster").src = s.cover || "";
+  document.getElementById("detailMeta").textContent = "Carregando temporadas e episódios...";
+  document.getElementById("detailPlot").textContent = s.plot || "";
+  document.getElementById("detailPlayBtn").style.display = "none";
+  document.getElementById("detailSeasonsBox").style.display = "none";
+  document.getElementById("detailEpisodesList").innerHTML = "";
+  showView("detail");
+
+  try {
+    var r = await fetch("/api/app/series-info?device_id=" + encodeURIComponent(state.data.mac) + "&id=" + encodeURIComponent(s.id));
+    var res = await r.json();
+    if (res && res.detail) {
+      var dt = res.detail;
+      state.seriesDetail = dt;
+      document.getElementById("detailMeta").textContent = [dt.genre, dt.rating ? ("⭐ " + dt.rating) : "", (dt.seasons || []).length + " Temporada(s)"].filter(Boolean).join("  •  ");
+      if (dt.plot) document.getElementById("detailPlot").textContent = dt.plot;
+      var sel = document.getElementById("detailSeasonSelect");
+      sel.innerHTML = (dt.seasons || []).map(function (sn) { return '<option value="' + sn + '">Temporada ' + sn + '</option>'; }).join("");
+      document.getElementById("detailSeasonsBox").style.display = "flex";
+      renderEpisodes();
+    }
+  } catch (_) {
+    document.getElementById("detailMeta").textContent = "Não foi possível carregar os episódios.";
+  }
+}
+
+function renderEpisodes() {
+  var dt = state.seriesDetail; if (!dt) return;
+  var season = document.getElementById("detailSeasonSelect").value;
+  var eps = (dt.episodes || []).filter(function (e) { return e.season === season; });
+  state.currentSeriesEpisodes = eps;
+  document.getElementById("detailEpisodesList").innerHTML = eps.map(function (ep, i) {
+    return '<div class="list-item focusable" onclick="playEpisode(' + i + ')" style="padding:12px;background:rgba(30,41,59,0.75);border:1px solid var(--border)">' +
+      '<div><b>' + ep.episode_num + '. ' + ep.title + '</b><div style="font-size:12px;color:var(--muted)">' + (ep.duration || "") + '</div></div>' +
+      '<span class="q-badge">▶</span></div>';
+  }).join("") || '<div style="color:var(--muted)">Nenhum episódio nesta temporada.</div>';
+}
+
+function playEpisode(idx) {
+  var eps = state.currentSeriesEpisodes || [];
+  var ep = eps[idx]; if (!ep) return;
+  state.currentEpIndex = idx;
+  state.playerReturnView = "detail";
+  pushHistory({ type: "series", id: state.seriesDetail.id, title: state.seriesDetail.title });
+  reportEvent("play_series", state.seriesDetail.title + " T" + ep.season + "E" + ep.episode_num, {
+    media_type: "Série",
+    category: "Séries",
+    series_name: state.seriesDetail.title,
+    episode_name: "T" + ep.season + "E" + ep.episode_num + " - " + ep.title
+  });
+  document.getElementById("btnNextEp").style.display = (idx + 1 < eps.length) ? "inline-flex" : "none";
+  document.getElementById("playerTitle").textContent = "🎞️ " + state.seriesDetail.title + " • T" + ep.season + " E" + ep.episode_num;
+  document.getElementById("mainQualityPill").textContent = "AUTO";
+  showView("player");
+  var sources = [ep.stream_url].concat(ep.backup_urls || []).filter(Boolean);
+  playStreamInElement(document.getElementById("mainVideo"), document.getElementById("mainHud"), document.getElementById("mainQualityPill"), sources, 0, ep.title, false);
+}
+
+function playNextEpisode() {
+  if (state.currentSeriesEpisodes && state.currentEpIndex + 1 < state.currentSeriesEpisodes.length) {
+    playEpisode(state.currentEpIndex + 1);
+  }
+}
+
+function renderSportsView() {
+  var games = (state.data && state.data.games) || [];
+  document.getElementById("sportsList").innerHTML = games.map(function (g) {
+    var canaisList = (g.canais || []).map(function (c) { return c.nome; });
+    var canaisCsv = canaisList.join(", ");
+    var placar = (g.placar_time1 || g.placar_time2) ? (g.time1 + " " + g.placar_time1 + " x " + g.placar_time2 + " " + g.time2) : (g.time1 + " x " + g.time2);
+    var chips = canaisList.map(function (n) {
+      var safe = n.replace(/'/g, "");
+      return '<button class="ch-chip focusable" onclick="event.stopPropagation();openGameChannels(\'' + safe + '\')">📺 ' + n + '</button>';
+    }).join("");
+    var isLive = (g.status || "").toUpperCase().indexOf("VIVO") !== -1;
+    var stBadge = '<span class="q-badge" style="background:' + (isLive ? 'rgba(239,68,68,0.25);color:#fca5a5' : 'rgba(34,197,94,0.2);color:#4ade80') + '">' + (g.status || "HOJE") + '</span>';
+    return '<div class="sport-card focusable" onclick="openGameChannels(\'' + canaisCsv.replace(/'/g, "") + '\')">' +
+      '<div class="sport-top"><span>🏆 ' + g.competicao + '</span>' + stBadge + '</div>' +
+      '<div class="sport-teams"><span>' + placar + '</span><span style="color:var(--accent);font-size:15px">🕒 ' + g.horario + '</span></div>' +
+      '<div class="sport-channels">' + (chips || '<span class="ch-chip">Ver canais</span>') + '</div></div>';
+  }).join("") || '<div style="color:var(--muted);padding:16px">Nenhum jogo encontrado hoje.</div>';
+}
+function openGameChannels(canaisCsv) { state.broadcastersFilter = canaisCsv; state.activeCat = "all"; openView("live"); }
+
+function renderAccountView() {
+  var d = state.data; if (!d) return;
+  document.getElementById("accMac").textContent = d.mac;
+  document.getElementById("accDetails").innerHTML =
+    '<div><b>Status:</b> ' + d.account.status + '</div>' +
+    '<div><b>Usuário:</b> ' + d.account.username + '</div>' +
+    '<div><b>Vencimento:</b> ' + d.account.expires_at + '</div>';
+}
+
+document.addEventListener("keydown", function (e) {
+  var active = document.querySelector(".view.active");
+  if (active && active.id === "view-player") {
+    if (e.key === "ArrowLeft") { e.preventDefault(); seekRelative(-10); return; }
+    if (e.key === "ArrowRight") { e.preventDefault(); seekRelative(10); return; }
+    if (e.key === " " || e.key === "MediaPlayPause") { e.preventDefault(); togglePlayPause(); return; }
+  }
+  if (e.key === "Backspace" || e.key === "Escape") {
+    if (active && active.id === "view-player") { e.preventDefault(); closeMainPlayer(); return; }
+    if (active && active.id === "view-detail") { e.preventDefault(); closeDetail(); return; }
+    if (active && active.id !== "view-home" && active.id !== "view-activation") { e.preventDefault(); goHome(); }
+  }
+});
+
+window.addEventListener("error", function (ev) {
+  reportError("JSRuntimeError", ev.message || "Erro JS", (ev.filename || "") + ":" + (ev.lineno || 0), "", "");
+});
+
+document.addEventListener("visibilitychange", function () {
+  if (!document.hidden && (!state.data || document.getElementById("view-loading").classList.contains("active"))) {
+    bootstrap(false);
+  }
+});
+window.addEventListener("online", function () {
+  if (!state.data) bootstrap(false);
+});
+
+bootstrap();
+</script>
+</body>
+</html>

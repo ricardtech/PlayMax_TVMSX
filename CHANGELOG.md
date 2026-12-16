@@ -1,0 +1,43 @@
+# Changelog
+
+Todas as mudanças notáveis do projeto **PlayMax TVMSX** serão documentadas neste arquivo.
+
+## [8.0.0] - 15/12/2026
+
+### Adicionado
+- **WebApp Full-Screen TV & Mobile MSX** ([public/app/index.html](public/app/index.html)):
+  - Layout estilo streaming moderno na Home com menu lateral fixo, **Hero Banner** dinâmico em destaque e faixas horizontais de **Filmes Recentes** e **Séries Recentes**.
+  - Totalmente responsivo para celulares no MSX (`viewport-fit=cover`, `safe-area-inset-*` para câmera/notch, categorias em pílulas horizontais e grade 3x para capas).
+  - Tela de ativação com **MAC persistente** (inalterável mesmo após reinstalar/remover link) e botão **RECARREGAR** com invalidação de cache (`?refresh=1`).
+  - **TV ao Vivo** com agrupamento inteligente de canais duplicados, seleção automática do último canal assistido no topo da lista, prévia e tela cheia por duplo clique.
+  - **Player HTML5 Customizado (`hls.js`)** com barra de progresso (`-10s` / `+10s`), seleção de áudio, legenda, velocidade, qualidade ao vivo, medidor de Mbps em tempo real e próximo episódio automático.
+  - **Esportes (APIFut)**: cards de jogos do dia com chips individuais clicáveis por emissora (`SPORTV`, `ESPN`, `DISNEY+`, etc.) filtrando direto na TV ao Vivo.
+- **Sincronização Completa com Painel Unificado (`/api/v2/auth`, `/api/v2/favorites`, `/api/v2/progress`)** usando `profile_id`, compatível com o **PlayMax_v7** (Favoritos e Histórico sincronizados entre dispositivos).
+- **Telemetria Unificada no Aptabase (`A-SH-3993755009`)** enviando `Usuário`, `ID de Instalação`, `Tipo`, `Categoria`, `Série`, `Episódio`, `Pacote` (`top.ricardtv.msx`), `Conexão`, `Marca`, `Modelo`, `Sistema`, `Navegador`, `Versão App: 8.0.0 (80000)` e `Servidor DNS` (injetado exclusivamente no backend).
+
+### Alterado
+- Detecção automática de URL pública HTTPS (`https://<host>`) via `x-forwarded-proto` / `cf-visitor` para operação transparente atrás do Cloudflare Tunnel (`pmtv.top`).
+- Vencimento do plano formatado automaticamente para o padrão brasileiro (`DD/MM/AAAA HH:MM`).
+- Removida exposição de DNS Principal/Backup da interface **Minha Conta** e removida exibição de `Origem #N` no HUD do player.
+
+### Corrigido
+- Parada imediata de áudio/vídeo do mini-player em segundo plano (`stopLivePreview()`) ao sair da TV ao Vivo ou abrir tela cheia.
+- Correção das capas na faixa **Séries Recentes** (`s.cover || s.poster`).
+- Auto-reconexão automática via `visibilitychange` e `online` ao retornar ao MSX em segundo plano no celular.
+- Limpeza de campos não utilizados em `AccountSummary` (build Rust com 0 warnings).
+
+### 📊 Métricas de Código
+- **Total**: **5.531 linhas** de código em **26 arquivos-fonte** (`20` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+
+## [1.0.0] - 14/12/2026
+
+### Adicionado
+- Servidor **Rust (Axum + Tokio)** de baixíssimo consumo de RAM (`memory: 128M` no Docker Compose) com endpoints nativos para Media Station X (`/start.json`, `/msx/start.json`, `/msx/menu.json`, `/msx/home.json`, `/msx/live.json`, `/msx/vod.json`, `/msx/account.json`).
+- Layout híbrido MSX combinando Hero Banner de destaque com grid rápido para controle remoto e status de conta visível.
+- Encurtador de links interno (`/s/:code`, `/api/shortener`) com persistência em JSON e suporte opcional à geração de atalho `id:igd:<code>` via `is.gd`.
+- Teste de velocidade HTML5 real (`/plugins/speedtest.html` + `/api/speedtest/ping|download|upload`).
+- Detector de Smart TVs não-Android (`Samsung Tizen`, `LG webOS`, `Hisense VIDAA`, `Philips`, `Panasonic`, `Apple iOS`, `Browsers`) via Interaction Plugin (`/plugins/interaction.html`) + envio assíncrono opcional ao Aptabase.
+- Agrupamento de canais, detecção automática de qualidade (`4K`, `FHD`, `HD`, `SD`), proxy com auto-failover (`/proxy/stream`) + proteção SSRF, player HTML5 alternativo (`/plugins/player.html`) e painel de tráfego em tempo real (`/dashboard` e `/api/traffic`).
+
+### 📊 Métricas de Código
+- **Total**: **1.425 linhas** de código em **19 arquivos-fonte** (`13` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).

@@ -1,0 +1,23 @@
+services:
+  playmax-tvmsx:
+    build: .
+    container_name: playmax-tvmsx
+    restart: unless-stopped
+    # Nenhuma porta exposta no host: todo tráfego entra internamente via Cloudflare Tunnel (cloudflared)
+    expose:
+      - "${PORT:-3080}"
+    environment:
+      - PORT=${PORT:-3080}
+      - RUST_LOG=${RUST_LOG:-playmax-tvmsx=info}
+      - PUBLIC_MSX_URL=${PUBLIC_MSX_URL}
+      - PAINEL_URL=${PAINEL_URL}
+      - ADMIN_API_TOKEN=${ADMIN_API_TOKEN}
+      - SHORTENER_STORAGE_PATH=${SHORTENER_STORAGE_PATH:-/app/data/shortlinks.json}
+      - STREAM_CONNECT_TIMEOUT_MS=${STREAM_CONNECT_TIMEOUT_MS:-4000}
+      - STREAM_FAILOVER_RETRIES=${STREAM_FAILOVER_RETRIES:-2}
+    volumes:
+      - ./data:/app/data
+    deploy:
+      resources:
+        limits:
+          memory: 128M

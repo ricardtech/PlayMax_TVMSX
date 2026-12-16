@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>PlayMax TVMSX - Interaction Plugin</title>
+  <script src="https://msx.benzac.de/js/tvx-plugin-module.min.js"></script>
+</head>
+<body>
+<script>
+(function () {
+  function reportToBackend(info) {
+    try {
+      var payload = {
+        device_id: (info && info.id) ? info.id : "unknown-tv",
+        platform: (info && info.platform) ? info.platform : "",
+        user_agent: (info && info.userAgent) ? info.userAgent : navigator.userAgent,
+        app_version: (info && info.application && info.application.version) ? info.application.version : "8.0.0",
+        event: "device_boot"
+      };
+      fetch("/api/telemetry/device", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
+  if (window.TVXInteractionPlugin) {
+    window.TVXInteractionPlugin.setupHandler({
+      init: function () {},
+      ready: function () {
+        if (window.TVXInteractionPlugin.requestData) {
+          window.TVXInteractionPlugin.requestData("info:extended", function (data) {
+            reportToBackend(data && data.info ? data.info : null);
+          });
+        } else {
+          reportToBackend(null);
+        }
+      }
+    });
+    window.TVXInteractionPlugin.init();
+  } else {
+    reportToBackend(null);
+  }
+})();
+</script>
+</body>
+</html>
