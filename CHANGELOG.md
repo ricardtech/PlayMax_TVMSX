@@ -5,7 +5,7 @@ Todas as mudanças notáveis do projeto **PlayMax TVMSX** serão documentadas ne
 ## [8.0.3] - 16/12/2026
 
 ### Corrigido
-- **Controle Remoto D-Pad na Smart TV ([public/app/index.html](public/app/index.html))**: Adicionado `tabindex="0"` automático em todos os elementos `.focusable`, motor completo de navegação espacial pelas setas (`ArrowUp`, `ArrowDown`, `ArrowLeft`, `ArrowRight` / `37-40`), confirmação por `OK`/`Enter` (`13`/`23`) e tecla `Voltar` nativa para **LG webOS (`461`)** e **Samsung Tizen (`10009`)**, além de foco automático inicial em cada tela.
+- **Controle Remoto Universal para TODAS as Smart TVs ([public/app/index.html](public/app/index.html))**: Motor completo de navegação espacial (`normalizeTvKey`, `handleTvKeydown`, `moveSpatialFocus`, `stepLiveChannel`) na fase de captura em `window`, com suporte a **LG webOS (`461`)**, **Samsung Tizen/Orsay (`10009`/`88`/`10182`/`10008`/`10252`)**, **Philips/Saphi/NetTV/Vestel/AOC/Panasonic/Sony Linux/Opera TV (`461`/`640`/`166`)**, **Hisense VIDAA**, **Android TV/Fire TV (`4`/`19-23`/`66`)**, **Apple TV/iOS** e teclas dedicadas de mídia (`Play/Pause`, `Stop`, `Rewind`, `FastForward`, `ChannelUp/Down`).
 - **Overscan e Hero Banner na Smart TV**: Ajustado padding seguro (`30px` vertical / `46px` horizontal) para não cortar o MAC nem a versão nas bordas da TV; corrigida a altura fixa do **Hero Banner** (`265px`) e `hero-bg` (`height: 100%`) eliminando o espaço azul vazio acima do destaque.
 - **Tela de Ativação sem URL do Painel**: Texto prático orientando o cliente a informar o MAC ou enviar foto para o **Suporte** liberar o acesso.
 - **MAC único e IP real do cliente ([src/services/mac.rs](src/services/mac.rs), [src/services/painel_client.rs](src/services/painel_client.rs), [src/routes/msx.rs](src/routes/msx.rs))**:
@@ -13,7 +13,7 @@ Todas as mudanças notáveis do projeto **PlayMax TVMSX** serão documentadas ne
   - Encaminhamento explícito do IP real do cliente (`X-Forwarded-For`, `X-Real-IP`, `CF-Connecting-IP` e `client_ip` no payload) para `painel.ricardtv.top/api/v2/auth`, eliminando o registro do IP da VPS Dokploy.
 
 ### 📊 Métricas de Código
-- **Total**: **5.842 linhas** de código em **26 arquivos-fonte** (`20` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+- **Total**: **5.921 linhas** de código em **26 arquivos-fonte** (`20` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
 
 ## [8.0.2] - 16/12/2026
 

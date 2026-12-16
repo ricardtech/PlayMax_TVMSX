@@ -682,6 +682,7 @@ function syncFocusables(root) {
 }
 
 function focusFirstInView(id) {
+  try { window.focus(); } catch (_) {}
   var view = document.getElementById("view-" + id);
   if (!view) return;
   syncFocusables(view);
@@ -1558,40 +1559,118 @@ function moveSpatialFocus(dir) {
   }
 }
 
-document.addEventListener("keydown", function (e) {
+function normalizeTvKey(e) {
+  var kc = e.keyCode || e.which || 0;
+  var k = e.key || "";
+
+  // Voltar / Return / Exit (LG 461, Samsung 10009/88/10182, Philips/Opera/Vestel/Panasonic/Sony 640/461, Android 4, Browser 8/27/166)
+  if (
+    k === "Backspace" || k === "Escape" || k === "Back" || k === "Return" ||
+    k === "GoBack" || k === "BrowserBack" || k === "Exit" || k === "XF86Back" ||
+    kc === 4 || kc === 8 || kc === 27 || kc === 88 || kc === 166 ||
+    kc === 461 || kc === 640 || kc === 10009 || kc === 10182
+  ) return "BACK";
+
+  // D-Pad Direcional (Padrão, WebKit antigo, Opera TV, HbbTV, Android WebView)
+  if (k === "ArrowLeft" || k === "Left" || kc === 37 || kc === 21) return "LEFT";
+  if (k === "ArrowRight" || k === "Right" || kc === 39 || kc === 22) return "RIGHT";
+  if (k === "ArrowUp" || k === "Up" || kc === 38 || (kc === 19 && k !== "Pause" && k !== "MediaPause")) return "UP";
+  if (k === "ArrowDown" || k === "Down" || kc === 40 || kc === 20) return "DOWN";
+
+  // OK / Enter / Select (Enter 13, Android DPAD_CENTER 23/66, Samsung 10008, IME 65385)
+  if (
+    k === "Enter" || k === "Select" || k === "OK" || k === "Accept" || k === "Execute" ||
+    kc === 13 || kc === 23 || kc === 66 || kc === 10008 || kc === 65385
+  ) return "OK";
+
+  // Mídia (Play/Pause, Stop, Rewind, FastForward, Channel Up/Down)
+  if (
+    k === "MediaPlayPause" || k === "PlayPause" || k === "MediaPlay" || k === "Play" ||
+    k === "MediaPause" || k === "Pause" ||
+    kc === 179 || kc === 415 || kc === 250 || kc === 10252 || (kc === 19 && (k === "Pause" || k === "MediaPause"))
+  ) return "PLAY_PAUSE";
+  if (k === "MediaStop" || k === "Stop" || kc === 413 || kc === 178 || kc === 10253) return "STOP";
+  if (k === "MediaRewind" || k === "Rewind" || k === "MediaTrackPrevious" || kc === 412 || kc === 227 || kc === 177 || kc === 424 || kc === 10232) return "REWIND";
+  if (k === "MediaFastForward" || k === "FastForward" || k === "MediaTrackNext" || kc === 417 || kc === 228 || kc === 176 || kc === 425 || kc === 10233) return "FFWD";
+  if (k === "ChannelUp" || k === "PageUp" || kc === 33 || kc === 427) return "CH_UP";
+  if (k === "ChannelDown" || k === "PageDown" || kc === 34 || kc === 428) return "CH_DOWN";
+  if (k === " " || kc === 32) return "SPACE";
+  return "";
+}
+
+function stepLiveChannel(delta) {
+  var list = state.liveVisibleChannels || [];
+  if (!list.length) return;
+  var curIdx = -1;
+  if (state.activeChannel) {
+    for (var i = 0; i < list.length; i++) {
+      if (String(list[i].id) === String(state.activeChannel.id)) { curIdx = i; break; }
+    }
+  }
+  var nextIdx = curIdx < 0 ? 0 : (curIdx + delta + list.length) % list.length;
+  var ch = list[nextIdx];
+  if (ch) selectLiveChannel(ch);
+}
+
+function handleTvKeydown(e) {
   var active = document.querySelector(".view.active");
-  var kc = e.keyCode || e.which;
   var tag = (document.activeElement && document.activeElement.tagName || "").toUpperCase();
   var isInput = tag === "INPUT" || tag === "TEXTAREA";
+  var act = normalizeTvKey(e);
+  if (!act) return;
 
-  if (active && active.id === "view-player") {
-    wakeMainHud();
-    if (e.key === "ArrowLeft" || kc === 37) { e.preventDefault(); seekRelative(-10); return; }
-    if (e.key === "ArrowRight" || kc === 39) { e.preventDefault(); seekRelative(10); return; }
-    if (e.key === " " || e.key === "MediaPlayPause" || kc === 179) { e.preventDefault(); togglePlayPause(); return; }
-  }
-
-  var isBack = e.key === "Backspace" || e.key === "Escape" || kc === 8 || kc === 27 || kc === 461 || kc === 10009;
-  if (isBack && !isInput) {
+  if (act === "BACK" && !isInput) {
     e.preventDefault();
+    e.stopPropagation();
     if (active && active.id === "view-player") { closeMainPlayer(); return; }
     if (active && active.id === "view-detail") { closeDetail(); return; }
     if (active && active.id !== "view-home" && active.id !== "view-activation") { goHome(); }
     return;
   }
 
-  if (e.key === "ArrowLeft" || kc === 37) { if (!isInput) { e.preventDefault(); moveSpatialFocus("left"); } return; }
-  if (e.key === "ArrowRight" || kc === 39) { if (!isInput) { e.preventDefault(); moveSpatialFocus("right"); } return; }
-  if (e.key === "ArrowUp" || kc === 38) { e.preventDefault(); moveSpatialFocus("up"); return; }
-  if (e.key === "ArrowDown" || kc === 40) { e.preventDefault(); moveSpatialFocus("down"); return; }
-  if ((e.key === "Enter" || kc === 13 || kc === 23) && !isInput && tag !== "SELECT") {
+  if (active && active.id === "view-player") {
+    wakeMainHud();
+    if (act === "LEFT" || act === "REWIND") { e.preventDefault(); seekRelative(-10); return; }
+    if (act === "RIGHT" || act === "FFWD") { e.preventDefault(); seekRelative(10); return; }
+    if (act === "PLAY_PAUSE" || act === "SPACE") { e.preventDefault(); togglePlayPause(); return; }
+    if (act === "STOP") { e.preventDefault(); closeMainPlayer(); return; }
+    if (act === "OK") {
+      var curP = document.activeElement;
+      if (curP && curP.classList && curP.classList.contains("focusable")) {
+        e.preventDefault();
+        curP.click();
+      } else {
+        e.preventDefault();
+        togglePlayPause();
+      }
+      return;
+    }
+  }
+
+  if (active && active.id === "view-live") {
+    if (act === "CH_UP") { e.preventDefault(); stepLiveChannel(-1); return; }
+    if (act === "CH_DOWN") { e.preventDefault(); stepLiveChannel(1); return; }
+  }
+
+  if (isInput) return;
+
+  if (act === "LEFT") { e.preventDefault(); moveSpatialFocus("left"); return; }
+  if (act === "RIGHT") { e.preventDefault(); moveSpatialFocus("right"); return; }
+  if (act === "UP") { e.preventDefault(); moveSpatialFocus("up"); return; }
+  if (act === "DOWN") { e.preventDefault(); moveSpatialFocus("down"); return; }
+  if ((act === "OK" || act === "SPACE") && tag !== "SELECT") {
     var cur = document.activeElement;
     if (cur && cur.classList && cur.classList.contains("focusable")) {
       e.preventDefault();
       cur.click();
+    } else {
+      moveSpatialFocus("down");
     }
   }
-});
+}
+
+window.addEventListener("keydown", handleTvKeydown, true);
+window.addEventListener("load", function () { try { window.focus(); } catch (_) {} });
 
 window.addEventListener("error", function (ev) {
   reportError("JSRuntimeError", ev.message || "Erro JS", (ev.filename || "") + ":" + (ev.lineno || 0), "", "");
