@@ -38,9 +38,9 @@ pub struct AppState {
 impl AppState {
     pub async fn new(config: AppConfig) -> Arc<Self> {
         let http = Client::builder()
-            .connect_timeout(Duration::from_millis(config.stream_connect_timeout_ms))
+            .connect_timeout(Duration::from_millis(config.stream_connect_timeout_ms.max(12_000)))
             .pool_max_idle_per_host(64)
-            .user_agent("PlayMax-TVMSX/8.0.1")
+            .user_agent("PlayMax-TVMSX/8.0.2")
             .build()
             .expect("Falha ao inicializar reqwest Client");
 

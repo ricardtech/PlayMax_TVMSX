@@ -2,6 +2,16 @@
 
 Todas as mudanças notáveis do projeto **PlayMax TVMSX** serão documentadas neste arquivo.
 
+## [8.0.2] - 16/12/2026
+
+### Corrigido
+- **Integração nativa com `CDNProxy_Rust` ([src/routes/proxy.rs](src/routes/proxy.rs))**: O `/proxy/stream` agora envia o header `Origin` (`PUBLIC_MSX_URL`, ex.: `https://pmtv.top`) para o `CDNProxy_Rust`, ativando o modo proxy HLS (`is_browser_https`) e o pool WARP/Residencial do `CDNProxy_Rust` em vez do `302 Found` direto para a borda (`SingularCDN` que bloqueava o IP do servidor Dokploy com **HTTP 404 Not Found**).
+- **Timeout HTTP para catálogos IPTV ([src/state.rs](src/state.rs))**: `connect_timeout` elevado para no mínimo `12.000 ms` (12s, padrão do `PlayMax_v7`) para evitar falhas prematuras em DNS diretos (`pwrtp.cyou` / `ppconect.cfd`).
+- **Observabilidade de redirect**: Logs de erro no proxy passam a registrar também a URL final após redirects (`resp.url()`).
+
+### 📊 Métricas de Código
+- **Total**: **5.734 linhas** de código em **26 arquivos-fonte** (`20` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+
 ## [8.0.1] - 16/12/2026
 
 ### Alterado

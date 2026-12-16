@@ -78,11 +78,15 @@ pub async fn stream_proxy(
         .as_deref()
         .map(|v| format!("{} {}", detected.os_family, v))
         .unwrap_or_else(|| detected.os_family.clone());
-    let iptv_ua = format!("{prefix}/8.0.1 (MSX; {os_label}; {model})");
+    let iptv_ua = format!("{prefix}/8.0.2 (MSX; {os_label}; {model})");
     let range_hdr = req_headers.get(header::RANGE).and_then(|v| v.to_str().ok());
 
     for (idx, candidate) in candidates.iter().take(max_attempts).enumerate() {
-        let mut req = state.http.get(candidate).header(header::USER_AGENT, &iptv_ua);
+        let mut req = state
+            .http
+            .get(candidate)
+            .header(header::USER_AGENT, &iptv_ua)
+            .header(header::ORIGIN, &state.config.public_msx_url);
         if let Some(r) = range_hdr {
             req = req.header(header::RANGE, r);
         }
@@ -152,7 +156,7 @@ pub async fn stream_proxy(
                 return (status, out_headers, Body::from_stream(mapped_stream)).into_response();
             }
             Ok(resp) => {
-                warn!("Origem #{idx} retornou HTTP {} para {}", resp.status(), candidate);
+                warn!("Origem #{idx} retornou HTTP {} para {} (final: {})", resp.status(), candidate, resp.url());
             }
             Err(err) => {
                 warn!("Falha de conexão na origem #{idx} ({candidate}): {err}");
@@ -175,7 +179,7 @@ pub async fn stream_proxy(
             "Marca": detected.brand,
             "Mídia": q.title,
             "Tentativas": candidates.len(),
-            "Versão App": "8.0.1 (80001)"
+            "Versão App": "8.0.2 (80002)"
         }),
     );
     (
