@@ -2,6 +2,15 @@
 
 Todas as mudanças notáveis do projeto **PlayMax TVMSX** serão documentadas neste arquivo.
 
+## [8.0.4] - 16/12/2026
+
+### Corrigido
+- **Autenticação de MAC bloqueada pela Cloudflare (`HTTP 403 error code: 1000`) ([src/services/painel_client.rs](src/services/painel_client.rs))**: Removido o envio do cabeçalho `CF-Connecting-IP` na requisição de saída para `painel.ricardtv.top/api/v2/auth` (mantendo `X-Forwarded-For`, `X-Real-IP`, `client_ip` e `ip` no payload JSON), eliminando o bloqueio da Cloudflare que fazia dispositivos já liberados no Painel Unificado permanecerem em "Aguardando Liberação". Adicionado log explícito (`warn!`) quando o painel retorna HTTP não-JSON.
+- **Responsividade e Overscan Real em Smart TVs ([public/app/index.html](public/app/index.html))**: Ajustado o padding seguro de `.app` para `5vw` horizontal (`clamp(48px, 5vw, 96px)`) e `4.5vh` vertical (`clamp(32px, 4.5vh, 64px)`), além de fonte escalável (`clamp(12px, 1.15vw, 15px)`) em `.topbar-right`, garantindo que **MAC do aparelho**, **Vencimento** e **Versão** nunca sejam cortados em Smart TVs LG/Samsung/Philips com overscan ativo.
+
+### 📊 Métricas de Código
+- **Total**: **5.922 linhas** de código em **26 arquivos-fonte** (`20` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+
 ## [8.0.3] - 16/12/2026
 
 ### Corrigido

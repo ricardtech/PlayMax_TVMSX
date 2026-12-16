@@ -1,4 +1,4 @@
-# Documentação Técnica Completa — PlayMax TVMSX (`v8.0.3`)
+# Documentação Técnica Completa — PlayMax TVMSX (`v8.0.4`)
 
 ## 1. Visão Geral e Arquitetura do Ecossistema
 
@@ -140,7 +140,17 @@ O módulo de navegação espacial (`normalizeTvKey`, `handleTvKeydown`, `moveSpa
 
 ---
 
-## 6. Registro Técnico de Correções e Causa Raiz (`v8.0.1` → `v8.0.3`)
+## 6. Registro Técnico de Correções e Causa Raiz (`v8.0.1` → `v8.0.4`)
+
+### 6.0 Versão `8.0.4`
+1. **MAC já liberado no Painel Unificado retornando "Aguardando Liberação"**:
+   - *Causa raiz*: Ao encaminhar `CF-Connecting-IP` manualmente no `reqwest` para `https://painel.ricardtv.top/api/v2/auth` (domínio protegido pela Cloudflare), a Cloudflare rejeitava a requisição com `HTTP 403` e corpo `error code: 1000` (proibição de spoofing de `CF-Connecting-IP` entre origens Cloudflare). O parser JSON falhava e caía no fallback `Aguardando Liberação`.
+   - *Arquivo alterado*: `src/services/painel_client.rs` (`authenticate_device`).
+   - *Solução*: Removido o header `CF-Connecting-IP` da requisição de saída, mantendo `X-Forwarded-For`, `X-Real-IP`, `client_ip` e `ip` no JSON, além de adicionar `warn!` com o status HTTP e corpo bruto caso ocorra resposta não-JSON.
+2. **Corte de MAC e Versão na borda direita/superior da Smart TV LG webOS**:
+   - *Causa raiz*: Padding fixo de `46px` lateral e `30px` superior em `.app` ainda ficava dentro da zona de overscan de ~5% de TVs 720p/1080p (`64px`/`96px` horizontais).
+   - *Arquivo alterado*: `public/app/index.html` (`.app`, `.topbar`, `.topbar-right`).
+   - *Solução*: Padding responsivo proporcional à tela (`clamp(32px, 4.5vh, 64px)` vertical e `clamp(48px, 5vw, 96px)` horizontal em TV/Desktop, mantendo `14px/16px` no mobile `<= 960px`) e tipografia fluida `clamp(12px, 1.15vw, 15px)` no cabeçalho.
 
 ### 6.1 Versão `8.0.3`
 1. **Corte de MAC/Versão por Overscan em Smart TVs**:
@@ -171,11 +181,11 @@ O módulo de navegação espacial (`normalizeTvKey`, `handleTvKeydown`, `moveSpa
 
 ---
 
-## 7. Métricas de Código (`v8.0.3`)
+## 7. Métricas de Código (`v8.0.4`)
 
-- **Total**: **5.921 linhas** de código em **26 arquivos-fonte** (`20` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+- **Total**: **5.922 linhas** de código em **26 arquivos-fonte** (`20` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
 - **Distribuição por extensão**:
-  - `.rs`: 20 arquivos (3.854 linhas)
+  - `.rs`: 20 arquivos (3.855 linhas)
   - `.html`: 4 arquivos (2.018 linhas)
   - `.toml`: 1 arquivo (26 linhas)
   - `.yml`: 1 arquivo (23 linhas)

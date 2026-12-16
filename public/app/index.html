@@ -28,10 +28,10 @@
     }
     .app {
       display: flex; flex-direction: column; height: 100vh;
-      padding: max(30px, env(safe-area-inset-top)) max(46px, env(safe-area-inset-right)) max(26px, env(safe-area-inset-bottom)) max(46px, env(safe-area-inset-left));
+      padding: max(clamp(32px, 4.5vh, 64px), env(safe-area-inset-top)) max(clamp(48px, 5vw, 96px), env(safe-area-inset-right)) max(clamp(28px, 4vh, 56px), env(safe-area-inset-bottom)) max(clamp(48px, 5vw, 96px), env(safe-area-inset-left));
       gap: 16px;
     }
-    .topbar { display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; gap: 16px; }
     .topbar-left { display: flex; align-items: center; gap: 16px; }
     .topbar-left img { height: 46px; object-fit: contain; filter: drop-shadow(0 4px 12px rgba(0,0,0,0.5)); }
     .icon-pill {
@@ -39,7 +39,7 @@
       background: rgba(255,255,255,0.08); border: 1px solid var(--border);
       display: flex; align-items: center; justify-content: center; font-size: 16px; cursor: pointer;
     }
-    .topbar-right { text-align: right; line-height: 1.45; font-size: 14px; }
+    .topbar-right { text-align: right; line-height: 1.45; font-size: clamp(12px, 1.15vw, 15px); max-width: 55vw; }
     .mac-line { color: var(--muted); }
     .mac-line b { color: var(--accent); font-family: ui-monospace, monospace; letter-spacing: 0.6px; }
     .meta-line { color: #cbd5e1; font-size: 13px; }
@@ -267,7 +267,7 @@
       </div>
       <div class="topbar-right">
         <div class="mac-line">MAC do aparelho: <b id="hdrMac">--:--:--:--:--:--</b></div>
-        <div class="meta-line" id="hdrMeta">Vencimento: -- • Versão 8.0.3</div>
+        <div class="meta-line" id="hdrMeta">Vencimento: -- • Versão 8.0.4</div>
       </div>
     </header>
 
@@ -768,7 +768,7 @@ function reportEvent(evName, channelName, extra) {
   var body = {
     device_id: mac,
     user_agent: navigator.userAgent,
-    app_version: "8.0.3",
+    app_version: "8.0.4",
     event: evName,
     current_channel: channelName || null,
     username: (state.data && state.data.account && state.data.account.username) ? state.data.account.username : null,

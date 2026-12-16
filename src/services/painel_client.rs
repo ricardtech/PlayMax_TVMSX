@@ -42,8 +42,8 @@ pub async fn authenticate_device(
         "client_ip": client_ip,
         "ip": client_ip,
         "app_name": "PlayMax TVMSX",
-        "app_version": "8.0.3",
-        "version_code": 80003
+        "app_version": "8.0.4",
+        "version_code": 80004
     });
 
     let mut req = http
@@ -53,17 +53,18 @@ pub async fn authenticate_device(
     if !client_ip.is_empty() && client_ip != "0.0.0.0" {
         req = req
             .header("X-Forwarded-For", client_ip)
-            .header("X-Real-IP", client_ip)
-            .header("CF-Connecting-IP", client_ip);
+            .header("X-Real-IP", client_ip);
     }
     let resp = req.json(&body).send().await;
 
     match resp {
         Ok(r) => {
             let status_code = r.status();
-            if let Ok(v) = r.json::<Value>().await {
+            let raw_text = r.text().await.unwrap_or_default();
+            if let Ok(v) = serde_json::from_str::<Value>(&raw_text) {
                 return parse_auth_response(device_code, status_code.is_success(), &v);
             }
+            warn!("Resposta não-JSON do Painel Unificado ({url}, HTTP {status_code}): {raw_text}");
             fallback_unauthenticated(device_code, "Resposta inválida do Painel Unificado")
         }
         Err(err) => {
