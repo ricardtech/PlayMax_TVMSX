@@ -30,6 +30,7 @@ pub async fn authenticate_device(
     device_model: &str,
     device_type: &str,
     user_agent: &str,
+    client_ip: &str,
 ) -> PainelAuthSession {
     let url = format!("{}/api/v2/auth", cfg.painel_url);
     let body = json!({
@@ -38,18 +39,24 @@ pub async fn authenticate_device(
         "device_id": device_code,
         "device_model": device_model,
         "device_type": device_type,
+        "client_ip": client_ip,
+        "ip": client_ip,
         "app_name": "PlayMax TVMSX",
-        "app_version": "8.0.2",
-        "version_code": 80002
+        "app_version": "8.0.3",
+        "version_code": 80003
     });
 
-    let resp = http
+    let mut req = http
         .post(&url)
         .header("User-Agent", user_agent)
-        .header("x-device-code", device_code)
-        .json(&body)
-        .send()
-        .await;
+        .header("x-device-code", device_code);
+    if !client_ip.is_empty() && client_ip != "0.0.0.0" {
+        req = req
+            .header("X-Forwarded-For", client_ip)
+            .header("X-Real-IP", client_ip)
+            .header("CF-Connecting-IP", client_ip);
+    }
+    let resp = req.json(&body).send().await;
 
     match resp {
         Ok(r) => {

@@ -17,7 +17,7 @@ pub fn resolve_persistent_mac(headers: &HeaderMap, explicit_mac: Option<&str>) -
         .and_then(|v| v.to_str().ok())
         .unwrap_or("unknown-ua");
 
-    let client_ip = headers
+    let raw_ip = headers
         .get("cf-connecting-ip")
         .or_else(|| headers.get("x-real-ip"))
         .or_else(|| headers.get("x-forwarded-for"))
@@ -26,12 +26,15 @@ pub fn resolve_persistent_mac(headers: &HeaderMap, explicit_mac: Option<&str>) -
         .map(str::trim)
         .unwrap_or("0.0.0.0");
 
-    let lang = headers
-        .get("accept-language")
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("pt-BR");
+    // Normaliza IPv6 para prefixo /64 para evitar mudança de MAC por privacy extensions
+    let stable_ip = if raw_ip.contains(':') {
+        let segs: Vec<&str> = raw_ip.split(':').take(4).collect();
+        segs.join(":")
+    } else {
+        raw_ip.to_string()
+    };
 
-    let seed = format!("{ua}|{client_ip}|{lang}");
+    let seed = format!("{ua}|{stable_ip}");
     let hash = fnv1a_64(seed.as_bytes());
     let b = hash.to_be_bytes();
 

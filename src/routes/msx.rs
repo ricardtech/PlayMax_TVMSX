@@ -69,6 +69,15 @@ async fn resolve_auth(
         .clone()
         .unwrap_or_else(|| format!("{} {}", detected.brand, detected.os_family));
 
+    let client_ip = headers
+        .get("cf-connecting-ip")
+        .or_else(|| headers.get("x-real-ip"))
+        .or_else(|| headers.get("x-forwarded-for"))
+        .and_then(|v| v.to_str().ok())
+        .and_then(|s| s.split(',').next())
+        .map(str::trim)
+        .unwrap_or("");
+
     let session = painel_client::authenticate_device(
         &state.http,
         &state.config,
@@ -76,6 +85,7 @@ async fn resolve_auth(
         &model,
         &detected.device_type,
         ua,
+        client_ip,
     )
     .await;
 
@@ -147,7 +157,7 @@ pub async fn get_home_json(
             "Tipo de Aparelho": detected.device_type,
             "Navegador": detected.browser_engine,
             "Modelo": model,
-            "Versão App": "8.0.2 (80002)"
+            "Versão App": "8.0.3 (80003)"
         }),
     );
 
@@ -203,7 +213,7 @@ pub async fn get_live_json(
             "Tipo de Aparelho": detected.device_type,
             "Navegador": detected.browser_engine,
             "Modelo": model,
-            "Versão App": "8.0.2 (80002)"
+            "Versão App": "8.0.3 (80003)"
         }),
     );
 
@@ -258,7 +268,7 @@ pub async fn get_vod_json(
             "Tipo de Aparelho": detected.device_type,
             "Navegador": detected.browser_engine,
             "Modelo": model,
-            "Versão App": "8.0.2 (80002)"
+            "Versão App": "8.0.3 (80003)"
         }),
     );
 
@@ -350,7 +360,7 @@ pub async fn get_account_json(
             "Tipo de Aparelho": detected.device_type,
             "Navegador": detected.browser_engine,
             "Modelo": model,
-            "Versão App": "8.0.2 (80002)"
+            "Versão App": "8.0.3 (80003)"
         }),
     );
 
@@ -488,7 +498,7 @@ pub async fn get_app_bootstrap(
         "mac": mac_address,
         "base_url": base,
         "painel_url": state.config.painel_url,
-        "version": "8.0.2",
+        "version": "8.0.3",
         "authenticated": auth.authenticated,
         "account": account,
         "live_categories": live_cats,
