@@ -1,4 +1,4 @@
-# Documentação Técnica Completa — PlayMax TVMSX (`v8.0.4`)
+# Documentação Técnica Completa — PlayMax TVMSX (`v8.0.5`)
 
 ## 1. Visão Geral e Arquitetura do Ecossistema
 
@@ -140,9 +140,15 @@ O módulo de navegação espacial (`normalizeTvKey`, `handleTvKeydown`, `moveSpa
 
 ---
 
-## 6. Registro Técnico de Correções e Causa Raiz (`v8.0.1` → `v8.0.4`)
+## 6. Registro Técnico de Correções e Causa Raiz (`v8.0.1` → `v8.0.5`)
 
-### 6.0 Versão `8.0.4`
+### 6.0 Versão `8.0.5`
+1. **Menu lateral empilhado acima do Hero Banner, TV ao Vivo em coluna única e corte de MAC/Versão em Smart TVs**:
+   - *Causa raiz*: Smart TVs LG webOS/MSX operam frequentemente com largura CSS de `960px` (`960x540` landscape). A media query `@media (max-width: 960px)` era acionada na TV, aplicando o layout mobile (`grid-template-columns: 1fr`), movendo o player para `order: -1` e sobrescrevendo o padding de overscan de `5vw`/`4.5vh` para `14px 16px`.
+   - *Arquivo alterado*: `public/app/index.html` (`@media`, `.home-layout`, `.home-sidebar`, `.side-btn`, `.live-layout`, `.catalog-layout`, `.focusable:focus`, `body`).
+   - *Solução*: Restringido o breakpoint mobile para `@media (max-width: 720px), (max-width: 900px) and (orientation: portrait)`, aplicadas colunas proporcionais (`minmax(...)`) para que menu lateral, lista e player coexistam lado a lado em qualquer TV (`960px`, `720p`, `1080p`, `4K`), foco interno sem corte em listas roláveis e remoção de `background-attachment: fixed`.
+
+### 6.0.1 Versão `8.0.4`
 1. **MAC já liberado no Painel Unificado retornando "Aguardando Liberação"**:
    - *Causa raiz*: Ao encaminhar `CF-Connecting-IP` manualmente no `reqwest` para `https://painel.ricardtv.top/api/v2/auth` (domínio protegido pela Cloudflare), a Cloudflare rejeitava a requisição com `HTTP 403` e corpo `error code: 1000` (proibição de spoofing de `CF-Connecting-IP` entre origens Cloudflare). O parser JSON falhava e caía no fallback `Aguardando Liberação`.
    - *Arquivo alterado*: `src/services/painel_client.rs` (`authenticate_device`).
@@ -181,11 +187,11 @@ O módulo de navegação espacial (`normalizeTvKey`, `handleTvKeydown`, `moveSpa
 
 ---
 
-## 7. Métricas de Código (`v8.0.4`)
+## 7. Métricas de Código (`v8.0.5`)
 
-- **Total**: **5.922 linhas** de código em **26 arquivos-fonte** (`20` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+- **Total**: **5.932 linhas** de código em **26 arquivos-fonte** (`20` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
 - **Distribuição por extensão**:
   - `.rs`: 20 arquivos (3.855 linhas)
-  - `.html`: 4 arquivos (2.018 linhas)
+  - `.html`: 4 arquivos (2.028 linhas)
   - `.toml`: 1 arquivo (26 linhas)
   - `.yml`: 1 arquivo (23 linhas)

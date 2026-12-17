@@ -78,7 +78,7 @@ pub async fn stream_proxy(
         .as_deref()
         .map(|v| format!("{} {}", detected.os_family, v))
         .unwrap_or_else(|| detected.os_family.clone());
-    let iptv_ua = format!("{prefix}/8.0.4 (MSX; {os_label}; {model})");
+    let iptv_ua = format!("{prefix}/8.0.5 (MSX; {os_label}; {model})");
     let range_hdr = req_headers.get(header::RANGE).and_then(|v| v.to_str().ok());
 
     for (idx, candidate) in candidates.iter().take(max_attempts).enumerate() {
@@ -179,7 +179,7 @@ pub async fn stream_proxy(
             "Marca": detected.brand,
             "Mídia": q.title,
             "Tentativas": candidates.len(),
-            "Versão App": "8.0.4 (80004)"
+            "Versão App": "8.0.5 (80005)"
         }),
     );
     (

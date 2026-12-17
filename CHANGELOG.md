@@ -2,6 +2,17 @@
 
 Todas as mudanças notáveis do projeto **PlayMax TVMSX** serão documentadas neste arquivo.
 
+## [8.0.5] - 16/12/2026
+
+### Corrigido
+- **Media query mobile quebrando Smart TVs `960x540` ([public/app/index.html](public/app/index.html))**: Alterado `@media (max-width: 960px)` para `@media (max-width: 720px), (max-width: 900px) and (orientation: portrait)`. Smart TVs LG/Samsung com viewport CSS de `960px` estavam caindo no modo mobile, empilhando o menu lateral acima do Hero Banner, escondendo o player da TV ao Vivo e sobrescrevendo o padding de overscan (cortando MAC e Versão).
+- **Layout TV estilo GRS Play + Foco Limpo ([public/app/index.html](public/app/index.html))**:
+  - `.home-layout`, `.live-layout` e `.catalog-layout` agora usam colunas proporcionais (`minmax(175px, 210px) 1fr` e `minmax(165px, 210px) 1fr minmax(280px, 36%)`), mantendo menu lateral à esquerda e preview de TV sempre visível à direita.
+  - `.home-sidebar` e `.side-btn` refinados com vidro escuro (`rgba(8, 13, 28, 0.88)`), foco interno limpo (`inset 0 0 0 2px #ffffff`) sem salto/corte dentro de listas roláveis e remoção de `background-attachment: fixed` para rolagem fluida na TV.
+
+### 📊 Métricas de Código
+- **Total**: **5.932 linhas** de código em **26 arquivos-fonte** (`20` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+
 ## [8.0.4] - 16/12/2026
 
 ### Corrigido
