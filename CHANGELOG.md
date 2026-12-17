@@ -2,6 +2,18 @@
 
 Todas as mudanças notáveis do projeto **PlayMax TVMSX** serão documentadas neste arquivo.
 
+## [8.0.7] - 17/12/2026
+
+### Corrigido
+- **Proporção de tela inteira na Smart TV ([public/app/index.html](public/app/index.html))**: Ajustado `.app` para `padding: 20px 28px 18px 28px`, eliminando as margens excessivas ao redor da interface e aproveitando toda a área útil da TV sem cortar MAC/Versão.
+- **Ícones SVG universais no Menu Lateral ([public/app/index.html](public/app/index.html))**: Substituídos todos os emojis do menu lateral por ícones SVG inline (`Início`, `TV ao Vivo`, `Filmes`, `Séries`, `Esportes`, `Minha Conta`, `Atualizar`, `Configurações`), corrigindo os ícones ausentes em `Séries` e `Configurações` na LG webOS.
+- **Grade de Filmes, Séries e Esportes com Flexbox ([public/app/index.html](public/app/index.html))**: Substituído `display: grid` (`repeat(auto-fill, minmax(...))`) por `display: flex; flex-wrap: wrap` com 5 pôsteres por linha na TV (3 no mobile) e 2 cards de esportes por linha, eliminando o bug do pôster gigante único em tela cheia.
+- **Botão Voltar sem sair para o MSX ([public/app/index.html](public/app/index.html))**: Adicionados `history.pushState` + listener `popstate` + bloqueio em `keydown`/`keyup` (`handleBackNavigation`), garantindo que o botão Voltar da TV retorne sempre para o card/tela anterior dentro do app sem reiniciar o MSX.
+- **TV ao Vivo: Vídeo + Promoção para Tela Cheia ([public/app/index.html](public/app/index.html))**: Desativado `enableWorker: false` no `hls.js` + suporte nativo HLS em webOS/Tizen/Safari para evitar tela preta com áudio; segundo clique/OK no canal ativo ou clique na prévia abre diretamente em tela cheia (`openFull = true`), além de `syncFocusables(document)` após renderizar a Home.
+
+### 📊 Métricas de Código
+- **Total**: **5.978 linhas** de código em **26 arquivos-fonte** (`20` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+
 ## [8.0.6] - 16/12/2026
 
 ### Corrigido

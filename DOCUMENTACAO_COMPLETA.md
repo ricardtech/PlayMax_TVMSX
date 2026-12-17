@@ -1,4 +1,4 @@
-# Documentação Técnica Completa — PlayMax TVMSX (`v8.0.6`)
+# Documentação Técnica Completa — PlayMax TVMSX (`v8.0.7`)
 
 ## 1. Visão Geral e Arquitetura do Ecossistema
 
@@ -140,9 +140,20 @@ O módulo de navegação espacial (`normalizeTvKey`, `handleTvKeydown`, `moveSpa
 
 ---
 
-## 6. Registro Técnico de Correções e Causa Raiz (`v8.0.1` → `v8.0.6`)
+## 6. Registro Técnico de Correções e Causa Raiz (`v8.0.1` → `v8.0.7`)
 
-### 6.0 Versão `8.0.6`
+### 6.0 Versão `8.0.7`
+1. **Margens externas excessivas, ícones faltando em `Séries`/`Configurações`, pôster gigante em `Filmes`, áudio sem imagem na `TV ao Vivo` e botão Voltar reiniciando o MSX**:
+   - *Causas raiz*:
+     - Padding lateral de `68px` deixava bordas vazias ao redor de toda a interface na TV;
+     - Emojis `🎞️` e `⚙️` não possuíam glifos na fonte da LG webOS;
+     - `.grid-cards` e `.sports-grid` ainda usavam `display: grid` (`repeat(auto-fill, minmax(...))`), colapsando para 1 coluna gigante na TV;
+     - O botão `Voltar` (`461`) disparava `popstate`/navegação do MSX para `start.json` por falta de guarda em `history.pushState` + `popstate` + `keyup`;
+     - `hls.js` com `enableWorker: true` falhava na decodificação de vídeo MSE em webOS (reproduzindo só áudio), e clicar novamente no canal recarregava a prévia em vez de abrir tela cheia.
+   - *Arquivo alterado*: `public/app/index.html` (`.app`, `.grid-cards`, `.poster-card`, `.sports-grid`, `.sport-card`, `.home-sidebar` SVGs, `stopLivePreview`, `renderHomeView`, `playChannel`, `playStreamInElement`, `handleBackNavigation`, `popstate`).
+   - *Solução*: Padding ajustado para `20px 28px 18px 28px`, SVGs inline em todo o menu lateral, Flexbox wrap em 5 colunas para pôsteres (3 no mobile), guarda completa de histórico (`popstate`), `enableWorker: false` / HLS nativo e promoção automática para tela cheia ao clicar novamente no canal ativo ou na prévia.
+
+### 6.0.1 Versão `8.0.6`
 1. **Menu lateral ainda empilhado acima do Hero Banner e MAC/Versão ainda colados na borda da TV LG**:
    - *Causa raiz*: (a) O motor Chromium embarcado no MSX da LG webOS não suporta `clamp()` dentro de `max()` no `padding` de `.app`, descartando toda a regra de padding (`padding: 0`) e colando o topo/direita na zona de overscan; (b) `display: grid` com `minmax(...)` em `.home-layout` e `.live-layout` colapsava em coluna única no mesmo motor WebView.
    - *Arquivos alterados*: `public/app/index.html` (`.app`, `.topbar-right`, `.home-layout`, `.live-layout`, `.catalog-layout`, `bootstrap`), `src/services/mac.rs` (`resolve_persistent_mac`).
@@ -193,11 +204,11 @@ O módulo de navegação espacial (`normalizeTvKey`, `handleTvKeydown`, `moveSpa
 
 ---
 
-## 7. Métricas de Código (`v8.0.6`)
+## 7. Métricas de Código (`v8.0.7`)
 
-- **Total**: **5.952 linhas** de código em **26 arquivos-fonte** (`20` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+- **Total**: **5.978 linhas** de código em **26 arquivos-fonte** (`20` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
 - **Distribuição por extensão**:
   - `.rs`: 20 arquivos (3.866 linhas)
-  - `.html`: 4 arquivos (2.037 linhas)
+  - `.html`: 4 arquivos (2.063 linhas)
   - `.toml`: 1 arquivo (26 linhas)
   - `.yml`: 1 arquivo (23 linhas)
