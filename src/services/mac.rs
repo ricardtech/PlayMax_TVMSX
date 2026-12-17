@@ -12,6 +12,17 @@ pub fn resolve_persistent_mac(headers: &HeaderMap, explicit_mac: Option<&str>) -
         }
     }
 
+    if let Some(cookie_hdr) = headers.get("cookie").and_then(|v| v.to_str().ok()) {
+        for part in cookie_hdr.split(';') {
+            if let Some(val) = part.trim().strip_prefix("pm_mac=") {
+                let decoded = urlencoding::decode(val).unwrap_or_default().trim().to_ascii_uppercase();
+                if is_valid_mac(&decoded) {
+                    return decoded;
+                }
+            }
+        }
+    }
+
     let ua = headers
         .get("user-agent")
         .and_then(|v| v.to_str().ok())

@@ -28,8 +28,8 @@
     }
     .app {
       display: flex; flex-direction: column; height: 100vh;
-      padding: max(clamp(32px, 4.5vh, 64px), env(safe-area-inset-top)) max(clamp(48px, 5vw, 96px), env(safe-area-inset-right)) max(clamp(28px, 4vh, 56px), env(safe-area-inset-bottom)) max(clamp(48px, 5vw, 96px), env(safe-area-inset-left));
-      gap: 16px;
+      padding: 38px 68px 34px 68px;
+      gap: 14px;
     }
     .topbar { display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; gap: 16px; }
     .topbar-left { display: flex; align-items: center; gap: 16px; }
@@ -39,7 +39,7 @@
       background: rgba(255,255,255,0.08); border: 1px solid var(--border);
       display: flex; align-items: center; justify-content: center; font-size: 16px; cursor: pointer;
     }
-    .topbar-right { text-align: right; line-height: 1.45; font-size: clamp(12px, 1.15vw, 15px); max-width: 55vw; }
+    .topbar-right { text-align: right; line-height: 1.45; font-size: 15px; }
     .mac-line { color: var(--muted); }
     .mac-line b { color: var(--accent); font-family: ui-monospace, monospace; letter-spacing: 0.6px; }
     .meta-line { color: #cbd5e1; font-size: 13px; }
@@ -86,21 +86,22 @@
     }
     .btn-primary { background: linear-gradient(135deg, #16a34a, #15803d); border-color: rgba(74,222,128,0.4); }
 
-    .home-layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(175px, 210px) 1fr; gap: 16px; }
+    .home-layout { flex: 1; min-height: 0; display: flex; flex-direction: row; gap: 18px; }
     .home-sidebar {
-      background: rgba(8, 13, 28, 0.88); border: 1px solid rgba(148,163,184,0.18); border-radius: 16px;
-      padding: 10px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto;
+      width: 215px; flex-shrink: 0;
+      background: rgba(8, 13, 28, 0.90); border: 1px solid rgba(148,163,184,0.18); border-radius: 16px;
+      padding: 12px 10px; display: flex; flex-direction: column; gap: 5px; overflow-y: auto;
     }
     .side-btn {
       padding: 10px 12px; border-radius: 10px; border: 1px solid transparent;
-      background: transparent; color: #cbd5e1; font-size: 13px; font-weight: 600;
+      background: transparent; color: #cbd5e1; font-size: 14px; font-weight: 600;
       display: flex; align-items: center; gap: 10px; text-align: left; flex-shrink: 0;
     }
     .side-btn.active-nav {
       background: linear-gradient(90deg, rgba(56,189,248,0.26), rgba(56,189,248,0.06));
       border-color: rgba(56,189,248,0.45); color: #fff; font-weight: 700;
     }
-    .home-content { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding-right: 4px; }
+    .home-content { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding-right: 4px; }
     .hero-banner {
       position: relative; height: 265px; min-height: 265px; border-radius: 18px; overflow: hidden;
       border: 1px solid var(--border); background: #0b1326;
@@ -137,8 +138,13 @@
     .sub-title { font-size: 21px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
     .back-btn { padding: 8px 16px; border-radius: 10px; background: rgba(255,255,255,0.08); border: 1px solid var(--border); color: #fff; font-weight: 600; font-size: 14px; }
 
-    .live-layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(165px, 210px) 1fr minmax(280px, 36%); gap: 14px; }
-    .catalog-layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(175px, 220px) 1fr; gap: 14px; }
+    .live-layout { flex: 1; min-height: 0; display: flex; flex-direction: row; gap: 14px; }
+    #liveCats { width: 200px; flex-shrink: 0; }
+    #liveList { flex: 1; min-width: 0; }
+    .live-layout .player-wrap { width: 38%; max-width: 440px; min-width: 270px; flex-shrink: 0; }
+    .catalog-layout { flex: 1; min-height: 0; display: flex; flex-direction: row; gap: 14px; }
+    #vodCats, #seriesCats { width: 210px; flex-shrink: 0; }
+    .catalog-layout > :last-child { flex: 1; min-width: 0; }
     .panel-box {
       background: var(--card); border: 1px solid var(--border); border-radius: 14px;
       padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; min-height: 0;
@@ -237,8 +243,8 @@
       .meta-line { font-size: 11px; }
       .sub-header { margin-bottom: 6px; }
       .sub-title { font-size: 17px; }
-      .home-layout { grid-template-columns: 1fr; gap: 10px; }
-      .home-sidebar { flex-direction: row; overflow-x: auto; padding: 6px; gap: 6px; }
+      .home-layout { flex-direction: column; gap: 10px; }
+      .home-sidebar { width: 100%; flex-direction: row; overflow-x: auto; padding: 6px; gap: 6px; }
       .side-btn { padding: 8px 11px; font-size: 12px; white-space: nowrap; }
       .hero-banner { min-height: 175px; padding: 16px; }
       .hero-info { max-width: 100%; }
@@ -246,7 +252,9 @@
       .hero-bg { width: 100%; opacity: 0.3; }
       .strip-card { width: 106px; }
       .strip-card img { height: 152px; }
-      .live-layout, .catalog-layout, .sports-grid { grid-template-columns: 1fr; gap: 10px; }
+      .live-layout, .catalog-layout { flex-direction: column; gap: 10px; }
+      .sports-grid { grid-template-columns: 1fr; gap: 10px; }
+      #liveCats, #vodCats, #seriesCats, .live-layout .player-wrap { width: 100%; max-width: none; min-width: 0; }
       .live-layout .player-wrap { order: -1; aspect-ratio: 16/9; max-height: 210px; }
       #liveCats, #vodCats, #seriesCats {
         flex-direction: row; overflow-x: auto; overflow-y: hidden;
@@ -277,7 +285,7 @@
       </div>
       <div class="topbar-right">
         <div class="mac-line">MAC do aparelho: <b id="hdrMac">--:--:--:--:--:--</b></div>
-        <div class="meta-line" id="hdrMeta">Vencimento: -- • Versão 8.0.5</div>
+        <div class="meta-line" id="hdrMeta">Vencimento: -- • Versão 8.0.6</div>
       </div>
     </header>
 
@@ -778,7 +786,7 @@ function reportEvent(evName, channelName, extra) {
   var body = {
     device_id: mac,
     user_agent: navigator.userAgent,
-    app_version: "8.0.5",
+    app_version: "8.0.6",
     event: evName,
     current_channel: channelName || null,
     username: (state.data && state.data.account && state.data.account.username) ? state.data.account.username : null,
@@ -818,6 +826,7 @@ async function bootstrap(forceRefresh) {
     if (d.mac) {
       deviceIdParam = d.mac;
       try { localStorage.setItem("pm_device_mac", d.mac); } catch (_) {}
+      try { document.cookie = "pm_mac=" + encodeURIComponent(d.mac) + "; path=/; max-age=315360000; SameSite=Lax"; } catch (_) {}
     }
     document.getElementById("hdrMac").textContent = d.mac;
     document.getElementById("hdrMeta").textContent = "Vencimento: " + d.account.expires_at + " • Versão " + d.version;

@@ -1,4 +1,4 @@
-# Documentação Técnica Completa — PlayMax TVMSX (`v8.0.5`)
+# Documentação Técnica Completa — PlayMax TVMSX (`v8.0.6`)
 
 ## 1. Visão Geral e Arquitetura do Ecossistema
 
@@ -140,9 +140,15 @@ O módulo de navegação espacial (`normalizeTvKey`, `handleTvKeydown`, `moveSpa
 
 ---
 
-## 6. Registro Técnico de Correções e Causa Raiz (`v8.0.1` → `v8.0.5`)
+## 6. Registro Técnico de Correções e Causa Raiz (`v8.0.1` → `v8.0.6`)
 
-### 6.0 Versão `8.0.5`
+### 6.0 Versão `8.0.6`
+1. **Menu lateral ainda empilhado acima do Hero Banner e MAC/Versão ainda colados na borda da TV LG**:
+   - *Causa raiz*: (a) O motor Chromium embarcado no MSX da LG webOS não suporta `clamp()` dentro de `max()` no `padding` de `.app`, descartando toda a regra de padding (`padding: 0`) e colando o topo/direita na zona de overscan; (b) `display: grid` com `minmax(...)` em `.home-layout` e `.live-layout` colapsava em coluna única no mesmo motor WebView.
+   - *Arquivos alterados*: `public/app/index.html` (`.app`, `.topbar-right`, `.home-layout`, `.live-layout`, `.catalog-layout`, `bootstrap`), `src/services/mac.rs` (`resolve_persistent_mac`).
+   - *Solução*: Substituído `padding` por `38px 68px 34px 68px` universal com `font-size: 15px`; substituído `display: grid` por `display: flex; flex-direction: row` nos layouts principais (garantindo menu lateral à esquerda e preview de TV à direita em qualquer Smart TV); adicionado cookie `pm_mac` em conjunto com `localStorage` para manter o MAC após reset de link no MSX.
+
+### 6.0.1 Versão `8.0.5`
 1. **Menu lateral empilhado acima do Hero Banner, TV ao Vivo em coluna única e corte de MAC/Versão em Smart TVs**:
    - *Causa raiz*: Smart TVs LG webOS/MSX operam frequentemente com largura CSS de `960px` (`960x540` landscape). A media query `@media (max-width: 960px)` era acionada na TV, aplicando o layout mobile (`grid-template-columns: 1fr`), movendo o player para `order: -1` e sobrescrevendo o padding de overscan de `5vw`/`4.5vh` para `14px 16px`.
    - *Arquivo alterado*: `public/app/index.html` (`@media`, `.home-layout`, `.home-sidebar`, `.side-btn`, `.live-layout`, `.catalog-layout`, `.focusable:focus`, `body`).
@@ -187,11 +193,11 @@ O módulo de navegação espacial (`normalizeTvKey`, `handleTvKeydown`, `moveSpa
 
 ---
 
-## 7. Métricas de Código (`v8.0.5`)
+## 7. Métricas de Código (`v8.0.6`)
 
-- **Total**: **5.932 linhas** de código em **26 arquivos-fonte** (`20` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+- **Total**: **5.952 linhas** de código em **26 arquivos-fonte** (`20` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
 - **Distribuição por extensão**:
-  - `.rs`: 20 arquivos (3.855 linhas)
-  - `.html`: 4 arquivos (2.028 linhas)
+  - `.rs`: 20 arquivos (3.866 linhas)
+  - `.html`: 4 arquivos (2.037 linhas)
   - `.toml`: 1 arquivo (26 linhas)
   - `.yml`: 1 arquivo (23 linhas)

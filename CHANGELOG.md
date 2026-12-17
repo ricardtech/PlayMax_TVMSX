@@ -2,6 +2,16 @@
 
 Todas as mudanças notáveis do projeto **PlayMax TVMSX** serão documentadas neste arquivo.
 
+## [8.0.6] - 16/12/2026
+
+### Corrigido
+- **Overscan real em WebViews antigos de Smart TV ([public/app/index.html](public/app/index.html))**: Removido `max(clamp(...), env(...))` do padding de `.app` (que era ignorado pelo motor Chromium legado da LG webOS, zerando o padding e cortando **MAC** e **Versão** na borda da tela) e substituído por `padding: 38px 68px 34px 68px` universal com `font-size: 15px` legível à distância.
+- **Menu lateral à esquerda definitivo com Flexbox ([public/app/index.html](public/app/index.html))**: Substituído `display: grid` + `minmax(...)` por `display: flex; flex-direction: row` em `.home-layout`, `.live-layout` e `.catalog-layout`, garantindo que o menu lateral fique sempre à esquerda do Hero Banner, a TV ao Vivo exiba Categorias | Canais | Preview lado a lado e o catálogo exiba Categorias | Grade em qualquer Smart TV.
+- **Persistência de MAC via Cookie + localStorage ([src/services/mac.rs](src/services/mac.rs), [public/app/index.html](public/app/index.html))**: Cookie `pm_mac` de longa duração aliado ao `localStorage` (`pm_device_mac`) para preservar o MAC mesmo após reset de link no MSX.
+
+### 📊 Métricas de Código
+- **Total**: **5.952 linhas** de código em **26 arquivos-fonte** (`20` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+
 ## [8.0.5] - 16/12/2026
 
 ### Corrigido
