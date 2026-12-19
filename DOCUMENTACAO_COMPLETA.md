@@ -1,4 +1,4 @@
-# Documentação Técnica Completa — PlayMax TVMSX (`v8.6.0`)
+# Documentação Técnica Completa — PlayMax TVMSX (`v8.7.0`)
 
 > **Coração Técnico Oficial do Projeto**: este documento concentra toda a arquitetura, esqueleto completo de arquivos, módulos, rotas, serviços, variáveis de ambiente, regras anti-bot, player, proporções Smart TV, controle remoto universal, causas raiz históricas e métricas do **PlayMax TVMSX**, permitindo diagnosticar e corrigir qualquer ponto em minutos sem vasculhar o código-fonte.
 
@@ -196,7 +196,18 @@ Escuta `keydown` em fase de captura (`window.addEventListener("keydown", handleT
 
 ---
 
-## 7. Registro Técnico de Correções e Causa Raiz (`v8.0.2` → `v8.6.0`)
+## 7. Registro Técnico de Correções e Causa Raiz (`v8.0.2` → `v8.7.0`)
+
+### 7.0.0.6 Versão `8.7.0` (19/12/2026)
+- **Tema Preto Puro Cinema — Zero Azul em Smart TVs LG/IPS ([public/app/index.html](public/app/index.html))**:
+  - *Causa raiz*: tons com componente azul maior que vermelho (`#111827`, `#0b0f17`, `#101521`) apareciam azul royal sob o backlight da Smart TV LG.
+  - *Solução*: todas as superfícies migradas para preto/grafite neutro puro (`#000000`, `#050505`, `#0a0a0a`, `#121212`, `#171717`, `R=G=B`), igualando o visual preto cinema da referência.
+- **Clicar em `CONTINUAR T1 · E1` em Séries voltava para Home/Séries ([public/app/index.html](public/app/index.html))**:
+  - *Causa raiz*: durante o carregamento assíncrono de `/api/app/series-info`, `#detailPlayBtn` estava oculto e `focusFirstInView("detail")` focava o botão `← Voltar`; quando `#detailPlayBtn` era exibido em branco, o foco continuava em `← Voltar`, fazendo o botão `OK` do controle acionar `closeDetail()`.
+  - *Solução*: `openSeriesDetail()` foca explicitamente `#detailPlayBtn` após `refreshDetailActionButtons()`, `focusFirstInView("detail")` evita cair em `.back-btn` e `.btn-primary:focus` recebe anel azul-ciano claro para identificação inequívoca do foco.
+- **Tráfego (Mbps) no Player de Filmes e Séries (`.mp4`/`.mkv`) ([public/app/index.html](public/app/index.html))**:
+  - *Causa raiz*: reprodução nativa `<video>` (VOD/Séries) não passa por `Hls.Events.FRAG_LOADED`.
+  - *Solução*: adicionado `startNativeTrafficMeter()` / `stopNativeTrafficMeter()` consultando `GET /api/traffic` a cada 2s durante reprodução nativa para calcular e exibir `REPRODUZINDO • X.X Mbps` no `#mainHud`.
 
 ### 7.0.0.5 Versão `8.6.0` (19/12/2026)
 - **Tema Escuro Cinema + Remoção de ícone redundante no topo ([public/app/index.html](public/app/index.html))**:
@@ -366,12 +377,12 @@ Escuta `keydown` em fase de captura (`window.addEventListener("keydown", handleT
 
 ---
 
-## 8. Métricas de Código (`v8.6.0`)
+## 8. Métricas de Código (`v8.7.0`)
 
-- **Total**: **7.447 linhas** de código em **27 arquivos-fonte** (`21` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+- **Total**: **7.494 linhas** de código em **27 arquivos-fonte** (`21` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
 - **Distribuição por extensão**:
   - `.rs`: 21 arquivos (**4.189 linhas**)
-  - `.html`: 4 arquivos (**3.207 linhas**)
+  - `.html`: 4 arquivos (**3.254 linhas**)
   - `.toml`: 1 arquivo (**27 linhas**)
   - `.yml`: 1 arquivo (**24 linhas**)
 

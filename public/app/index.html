@@ -7,21 +7,21 @@
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.7.5/dist/hls.min.js"></script>
   <style>
     :root {
-      --bg: #05070b;
-      --surface: #0b0f17;
-      --card: #101521;
-      --border: rgba(255, 255, 255, 0.08);
+      --bg: #000000;
+      --surface: #0a0a0a;
+      --card: #121212;
+      --border: rgba(255, 255, 255, 0.09);
       --accent: #38bdf8;
       --red: #ef4444;
       --green: #22c55e;
       --yellow: #facc15;
       --text: #f8fafc;
-      --muted: #94a3b8;
+      --muted: #9ca3af;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       width: 100%; height: 100%;
-      background: radial-gradient(circle at 80% 10%, #111827 0%, #070a11 45%, #04060a 100%);
+      background: #050505;
       color: var(--text);
       font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
       overflow: hidden;
@@ -96,8 +96,12 @@
       font-size: 14px; font-weight: 700; color: #fff; background: rgba(255,255,255,0.10);
       display: inline-flex; align-items: center; justify-content: center;
     }
-    .btn-primary { background: #ffffff; color: #060911; border-color: #ffffff; }
-    .btn-primary:focus, .btn-primary:hover { background: #e2e8f0; color: #060911; }
+    .btn-primary { background: #ffffff; color: #050505; border-color: #ffffff; }
+    .btn-primary:focus, .btn-primary:hover {
+      background: #ffffff; color: #050505;
+      border-color: #38bdf8 !important;
+      box-shadow: 0 0 0 3px #38bdf8, 0 12px 28px rgba(0,0,0,0.85);
+    }
     .btn-fav-active {
       background: rgba(250, 204, 21, 0.22) !important;
       border-color: #facc15 !important;
@@ -136,7 +140,7 @@
     .home-content > * + * { margin-top: 20px; }
     .hero-banner {
       position: relative; height: 255px; min-height: 255px; border-radius: 16px; overflow: hidden;
-      border: 1px solid var(--border); background: #070a11;
+      border: 1px solid var(--border); background: #080808;
       display: flex; align-items: flex-end; padding: 24px 28px; flex-shrink: 0;
     }
     .hero-bg {
@@ -145,7 +149,7 @@
     }
     .hero-grad {
       position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 1;
-      background: linear-gradient(90deg, #05070b 32%, rgba(5,7,11,0.88) 58%, rgba(5,7,11,0.16) 100%);
+      background: linear-gradient(90deg, #050505 32%, rgba(5,5,5,0.90) 58%, rgba(5,5,5,0.16) 100%);
     }
     .hero-info { position: relative; z-index: 2; max-width: 60%; display: flex; flex-direction: column; }
     .hero-info > * + * { margin-top: 8px; }
@@ -161,7 +165,7 @@
       border-radius: 12px; overflow: hidden; position: relative; display: flex; flex-direction: column;
     }
     .strip-card:last-child { margin-right: 0; }
-    .strip-card img { width: 100%; height: 196px; object-fit: cover; background: #0f172a; display: block; }
+    .strip-card img { width: 100%; height: 196px; object-fit: cover; background: #141414; display: block; }
     .continue-progress-track {
       width: 100%; height: 4px; background: rgba(255,255,255,0.16); overflow: hidden;
     }
@@ -181,7 +185,7 @@
     .hub-channels-grid { display: flex; flex-wrap: wrap; }
     .hub-channels-grid .list-item { width: calc(33.333% - 10px); min-width: 210px; margin: 0 10px 8px 0; }
     .epg-box {
-      background: rgba(6, 10, 20, 0.78); border: 1px solid var(--border);
+      background: #0c0c0c; border: 1px solid var(--border);
       border-radius: 10px; padding: 9px 12px; display: none; flex-direction: column;
     }
     .epg-row {
@@ -243,7 +247,7 @@
     .mini-player-foot > div > * + * { margin-left: 8px; }
     .mini-player-tip {
       font-size: 12px; color: var(--muted); text-align: center; line-height: 1.4;
-      padding: 8px 12px; border-radius: 10px; background: rgba(12,17,30,0.65); border: 1px solid var(--border);
+      padding: 8px 12px; border-radius: 10px; background: #0c0c0c; border: 1px solid var(--border);
     }
 
     /* Detalhes de Filme / Série — Bloco rolável sem encolhimento no Chrome 53 */
@@ -253,7 +257,7 @@
     .detail-hero { display: flex; flex-direction: row; align-items: flex-start; flex-shrink: 0; width: 100%; }
     .detail-poster {
       width: 190px; height: 285px; object-fit: cover; border-radius: 14px;
-      border: 1px solid var(--border); background: #0b0f17; flex-shrink: 0; margin-right: 24px;
+      border: 1px solid var(--border); background: #141414; flex-shrink: 0; margin-right: 24px;
     }
     .detail-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
     .detail-info > * + * { margin-top: 10px; }
@@ -265,7 +269,7 @@
     #detailEpisodesList { display: flex; flex-wrap: wrap; margin-top: 12px; width: 100%; }
     #detailEpisodesList .list-item {
       width: calc(50% - 10px); min-width: 240px; margin: 0 10px 10px 0;
-      background: #141a28; border: 1px solid var(--border);
+      background: #171717; border: 1px solid var(--border);
     }
 
     /* Catálogo Filmes / Séries */
@@ -297,7 +301,7 @@
     .strip-head-title { display: inline-flex; align-items: center; }
     .player-hud-top {
       position: absolute; top: 0; left: 0; right: 0; padding: 20px 26px 34px 26px;
-      background: linear-gradient(180deg, rgba(4,7,15,0.92) 0%, rgba(4,7,15,0.52) 60%, transparent 100%);
+      background: linear-gradient(180deg, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.52) 60%, transparent 100%);
       display: flex; justify-content: space-between; align-items: center; z-index: 5;
       transition: opacity 0.25s ease;
     }
@@ -307,7 +311,7 @@
       position: absolute; top: 50%; left: 50%; z-index: 6;
       margin-left: -130px; margin-top: -32px; width: 260px;
       padding: 14px 20px; border-radius: 14px; text-align: center;
-      background: rgba(6, 10, 22, 0.88); border: 1px solid rgba(56, 189, 248, 0.45);
+      background: rgba(10, 10, 10, 0.90); border: 1px solid rgba(255, 255, 255, 0.24);
       color: #ffffff; font-size: 18px; font-weight: 800; letter-spacing: 0.3px;
       box-shadow: 0 18px 48px rgba(0, 0, 0, 0.75);
       opacity: 0; pointer-events: none; transition: opacity 0.18s ease;
@@ -315,7 +319,7 @@
     .player-center-osd.visible { opacity: 1; }
     .player-hud-bottom {
       position: absolute; bottom: 0; left: 0; right: 0; padding: 36px 26px 20px 26px;
-      background: linear-gradient(0deg, rgba(4,7,15,0.96) 0%, rgba(4,7,15,0.80) 58%, transparent 100%);
+      background: linear-gradient(0deg, rgba(0,0,0,0.96) 0%, rgba(0,0,0,0.80) 58%, transparent 100%);
       display: flex; flex-direction: column; align-items: stretch; z-index: 5;
       transition: opacity 0.25s ease;
     }
@@ -349,14 +353,14 @@
     .player-ctrl-group > * { margin: 0 8px 8px 0; }
     .player-ctrl-group .btn {
       padding: 9px 15px; font-size: 13px; border-radius: 999px;
-      background: rgba(15, 23, 42, 0.82); border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(16, 16, 16, 0.86); border: 1px solid rgba(255, 255, 255, 0.16);
     }
     .player-ctrl-group .btn-primary {
-      background: #ffffff; color: #060911; border-color: #ffffff;
+      background: #ffffff; color: #050505; border-color: #ffffff;
     }
     .player-ctrl-group select {
       width: auto; padding: 9px 14px; font-size: 13px; border-radius: 999px;
-      background: rgba(15, 23, 42, 0.86); border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(16, 16, 16, 0.90); border: 1px solid rgba(255, 255, 255, 0.16);
     }
     body.in-player .topbar { display: none !important; }
     body.in-player .app { padding: 0 !important; height: 100vh !important; }
@@ -365,7 +369,7 @@
     #mainPlayerWrap.hud-hidden .player-hud-top,
     #mainPlayerWrap.hud-hidden .player-hud-bottom { opacity: 0; pointer-events: none; }
     .hud-pill {
-      background: rgba(10,16,30,0.86); border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(14, 14, 14, 0.88); border: 1px solid rgba(255,255,255,0.16);
       padding: 6px 14px; border-radius: 999px; font-size: 14px; font-weight: 800;
       display: inline-flex; align-items: center;
     }
@@ -383,10 +387,10 @@
       background: var(--card); border: 1px solid var(--border); border-radius: 12px;
       overflow: hidden; display: flex; flex-direction: column; position: relative;
     }
-    .poster-thumb { width: 100%; height: 210px; object-fit: cover; background: #0f172a; display: block; }
+    .poster-thumb { width: 100%; height: 210px; object-fit: cover; background: #141414; display: block; }
     .poster-badge {
       position: absolute; top: 8px; right: 8px;
-      background: rgba(6,9,17,0.88); color: var(--yellow);
+      background: rgba(0,0,0,0.86); color: var(--yellow);
       border: 1px solid rgba(250,204,21,0.45); border-radius: 6px;
       padding: 2px 6px; font-size: 11px; font-weight: 800;
     }
@@ -410,7 +414,7 @@
 
     .search-input, select {
       width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
-      background: rgba(6,9,17,0.9); color: #fff; font-size: 14px;
+      background: #0c0c0c; color: #fff; font-size: 14px;
     }
     .setting-row {
       display: flex; align-items: center; justify-content: space-between;
@@ -1182,9 +1186,9 @@ function focusFirstInView(id) {
   } else if (id === "player") {
     target = view.querySelector("#btnPlayPause");
   } else if (id === "detail") {
-    target = view.querySelector("#detailPlayBtn:not([style*='display:none'])")
-      || view.querySelector("#detailEpisodesList .list-item")
-      || view.querySelector("#detailFavBtn");
+    var dp = view.querySelector("#detailPlayBtn");
+    target = (dp && dp.style.display !== "none") ? dp
+      : (view.querySelector("#detailEpisodesList .list-item") || view.querySelector("#detailFavBtn"));
   }
   if (!target) target = view.querySelector(".focusable");
   if (target) {
@@ -1776,7 +1780,44 @@ function stepFullscreenChannel(delta) {
   playChannel(nextIdx, true, true);
 }
 
+function stopNativeTrafficMeter() {
+  if (window._nativeTrafficTimer) {
+    clearInterval(window._nativeTrafficTimer);
+    window._nativeTrafficTimer = null;
+  }
+}
+
+function startNativeTrafficMeter(hud, video, isLive) {
+  stopNativeTrafficMeter();
+  var prevBytes = null;
+  var prevTs = Date.now();
+  var poll = function () {
+    if (!video || video.paused || !video.src) return;
+    fetch("/api/traffic", { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (t) {
+        if (!t || typeof t.total_bytes_streamed !== "number") return;
+        var now = Date.now();
+        if (prevBytes !== null) {
+          var dt = Math.max(0.5, (now - prevTs) / 1000);
+          var diff = Math.max(0, t.total_bytes_streamed - prevBytes);
+          var streams = Math.max(1, Number(t.active_streams || 1));
+          var mbps = ((diff * 8) / dt / 1e6 / streams);
+          if (mbps >= 0.1) {
+            hud.textContent = (isLive ? "AO VIVO" : "REPRODUZINDO") + " • " + mbps.toFixed(1) + " Mbps";
+          }
+        }
+        prevBytes = t.total_bytes_streamed;
+        prevTs = now;
+      })
+      .catch(function () {});
+  };
+  poll();
+  window._nativeTrafficTimer = setInterval(poll, 2000);
+}
+
 function playStreamInElement(video, hud, qPill, sources, idx, title, isLive) {
+  stopNativeTrafficMeter();
   video._autoEndedFired = false;
   video._resumeApplied = false;
   video.muted = false;
@@ -1858,7 +1899,8 @@ function playStreamInElement(video, hud, qPill, sources, idx, title, isLive) {
       if (video.videoHeight) qPill.textContent = video.videoHeight + "p";
       populateTracks(null, video);
       applyResumeIfNeeded(video, isLive);
-      hud.textContent = "REPRODUZINDO";
+      hud.textContent = isLive ? "AO VIVO" : "REPRODUZINDO";
+      startNativeTrafficMeter(hud, video, isLive);
     };
     video.onerror = function () {
       reportError("NativeVideoError", "Erro no elemento video nativo", "Fonte #" + (idx + 1) + ": " + rawUrl, title, rawUrl);
@@ -2219,6 +2261,7 @@ function seekToPercent(pct) {
 })();
 
 function closeMainPlayer(fromPopstate) {
+  stopNativeTrafficMeter();
   if (state.liveRetryTimer) { clearTimeout(state.liveRetryTimer); state.liveRetryTimer = null; }
   var v = document.getElementById("mainVideo");
   savePlaybackProgress(v.currentTime, v.duration, true);
@@ -2317,6 +2360,10 @@ async function openSeriesDetail(idx) {
       renderEpisodes();
       refreshDetailActionButtons();
       syncFocusables(document.getElementById("view-detail"));
+      var pb = document.getElementById("detailPlayBtn");
+      if (pb && pb.style.display !== "none") {
+        setTimeout(function () { try { pb.focus(); } catch (_) {} }, 40);
+      }
     }
   } catch (_) {
     document.getElementById("detailMeta").textContent = "Não foi possível carregar os episódios.";

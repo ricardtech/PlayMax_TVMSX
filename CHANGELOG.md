@@ -2,6 +2,18 @@
 
 Todas as mudanças notáveis do projeto **PlayMax TVMSX** serão documentadas neste arquivo.
 
+## [8.7.0] - 19/12/2026
+
+### Alterado
+- **Tema Preto Puro Cinema — Zero Azul (Padrão Imagem 1 / GRS Play) ([public/app/index.html](public/app/index.html))**: substituídas 100% das cores com viés azul (`#111827`, `#0b0f17`, `#101521`, `#0f172a`) por preto/grafite neutro puro (`#000000`, `#050505`, `#0a0a0a`, `#121212`, `#171717` — `R=G=B`), eliminando o aspecto azulado no painel IPS/LED da Smart TV LG e igualando o contraste escuro cinematográfico da referência.
+
+### Corrigido
+- **Clicar em `CONTINUAR T1 · E1` na tela de Detalhes de Série voltava para Home/Séries ([public/app/index.html](public/app/index.html))**: causa raiz — enquanto `/api/app/series-info` carregava, `#detailPlayBtn` ficava oculto e `focusFirstInView("detail")` caía no botão `← Voltar`; quando o fetch terminava, `#detailPlayBtn` aparecia branco sem receber foco, fazendo o clique de `OK` acionar `← Voltar`. Agora `openSeriesDetail()` foca explicitamente `#detailPlayBtn` assim que os episódios carregam, `focusFirstInView("detail")` evita cair em `.back-btn` e `.btn-primary:focus` destaca claramente o anel de foco.
+- **Tráfego (Mbps) ausente no Player ao reproduzir Filmes e Séries `.mp4`/`.mkv` ([public/app/index.html](public/app/index.html))**: causa raiz — `hls.js` exibia Mbps apenas para streams `.m3u8` via `FRAG_LOADED`, enquanto Filmes/Séries em `<video>` nativo ficavam fixos em `REPRODUZINDO`. Adicionado `startNativeTrafficMeter()` consultando `GET /api/traffic` a cada 2s durante a reprodução nativa para exibir `REPRODUZINDO • X.X Mbps` no `#mainHud`.
+
+### 📊 Métricas de Código
+- **Total**: **7.494 linhas** de código em **27 arquivos-fonte** (`21` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+
 ## [8.6.0] - 19/12/2026
 
 ### Alterado
