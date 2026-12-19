@@ -1,4 +1,4 @@
-# Documentação Técnica Completa — PlayMax TVMSX (`v8.5.0`)
+# Documentação Técnica Completa — PlayMax TVMSX (`v8.6.0`)
 
 > **Coração Técnico Oficial do Projeto**: este documento concentra toda a arquitetura, esqueleto completo de arquivos, módulos, rotas, serviços, variáveis de ambiente, regras anti-bot, player, proporções Smart TV, controle remoto universal, causas raiz históricas e métricas do **PlayMax TVMSX**, permitindo diagnosticar e corrigir qualquer ponto em minutos sem vasculhar o código-fonte.
 
@@ -196,7 +196,25 @@ Escuta `keydown` em fase de captura (`window.addEventListener("keydown", handleT
 
 ---
 
-## 7. Registro Técnico de Correções e Causa Raiz (`v8.0.2` → `v8.5.0`)
+## 7. Registro Técnico de Correções e Causa Raiz (`v8.0.2` → `v8.6.0`)
+
+### 7.0.0.5 Versão `8.6.0` (19/12/2026)
+- **Tema Escuro Cinema + Remoção de ícone redundante no topo ([public/app/index.html](public/app/index.html))**:
+  - *Solução*: paleta obsidian/preto cinema (`--bg: #05070b`, `--surface: #0b0f17`, `--card: #101521`) substituindo o fundo azul lavado; removido `.icon-pill` redundante da `.topbar-left` (que roubava foco D-Pad ao subir na Home).
+- **Banner principal cortado ao subir na Home ([public/app/index.html](public/app/index.html))**:
+  - *Causa raiz*: `scrollIntoView({ block: "nearest" })` parava no botão `Assistir Agora` na base do Hero, ocultando o topo do banner.
+  - *Solução*: `moveSpatialFocus()` força `homeContent.scrollTop = 0` ao focar elementos em `#homeHero` (e `detailScrollBox.scrollTop = 0` em `.detail-hero`).
+- **Tempo absurdo (`696:36:34`) e duplicatas em `Continuar Assistindo` ([public/app/index.html](public/app/index.html))**:
+  - *Causa raiz*: `PlayMax_v7` (ExoPlayer Android) salva `current_time`/`duration` em milissegundos no Painel Unificado; o TVMSX tratava como segundos.
+  - *Solução*: `normalizeProgressSec()` converte automaticamente valores > 86400s/43200s para segundos na leitura e no `localStorage`, filtra itens `< 15s`, respeita `updated_at` real e deduplica estritamente por ID e título normalizado.
+- **Sobreposição de Temporada/Episódios sobre o pôster em séries grandes ([public/app/index.html](public/app/index.html))**:
+  - *Causa raiz*: `.detail-hero` dentro de container flex vertical encolhia no Chrome 53 quando `#detailEpisodesList` crescia.
+  - *Solução*: container convertido para `.detail-scroll-box` (`display: block; overflow-y: auto`), seletor `Temporada` (`#detailSeasonInlineRow`) fixo abaixo de `CONTINUAR`/`ASSISTIR` e grade de episódios em `#detailSeasonsBox` abaixo do pôster.
+- **Esportes (APIFut) não encontrando canais com acento/espaço (`CazéTV` → `CAZE TV`) ([public/app/index.html](public/app/index.html))**:
+  - *Causa raiz*: filtro em `renderChannels()` não removia acentos nem espaços.
+  - *Solução*: adicionados `normalizeSearchText()` e `compactSearchText()` (Chrome 53 safe) + sinônimos (`CazéTV`, `Prime Video`, `HBO Max`) e pré-seleção imediata em `openGameChannels()`.
+- **Aceleração do carregamento inicial (`bootstrap`) ([src/routes/msx.rs](src/routes/msx.rs), [src/state.rs](src/state.rs))**:
+  - *Solução*: `sports_fut` paralelizado dentro do `tokio::join!` junto com Live/VOD/Séries e TTLs Moka ampliados (`auth_cache` 5m, `live_cache` 10m, `vod_cache`/`series_cache` 30m, `sports_cache` 5m).
 
 ### 7.0.0.4 Versão `8.5.0` (19/12/2026)
 - **Remoção do botão `RESTAURAR MAC` ([public/app/index.html](public/app/index.html))**:
@@ -348,14 +366,14 @@ Escuta `keydown` em fase de captura (`window.addEventListener("keydown", handleT
 
 ---
 
-## 8. Métricas de Código (`v8.5.0`)
+## 8. Métricas de Código (`v8.6.0`)
 
-- **Total**: **7.324 linhas** de código em **27 arquivos-fonte** (`21` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+- **Total**: **7.447 linhas** de código em **27 arquivos-fonte** (`21` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
 - **Distribuição por extensão**:
-  - `.rs`: 21 arquivos (**4.187 linhas**)
-  - `.html`: 4 arquivos (**3.087 linhas**)
+  - `.rs`: 21 arquivos (**4.189 linhas**)
+  - `.html`: 4 arquivos (**3.207 linhas**)
   - `.toml`: 1 arquivo (**27 linhas**)
-  - `.yml`: 1 arquivo (**23 linhas**)
+  - `.yml`: 1 arquivo (**24 linhas**)
 
 ---
 

@@ -47,27 +47,27 @@ impl AppState {
 
         let auth_cache = Cache::builder()
             .max_capacity(10_000)
-            .time_to_live(Duration::from_secs(120))
+            .time_to_live(Duration::from_secs(300))
             .build();
 
         let live_cache = Cache::builder()
             .max_capacity(500)
-            .time_to_live(Duration::from_secs(300))
+            .time_to_live(Duration::from_secs(600))
             .build();
 
         let vod_cache = Cache::builder()
             .max_capacity(500)
-            .time_to_live(Duration::from_secs(600))
+            .time_to_live(Duration::from_secs(1800))
             .build();
 
         let series_cache = Cache::builder()
             .max_capacity(500)
-            .time_to_live(Duration::from_secs(600))
+            .time_to_live(Duration::from_secs(1800))
             .build();
 
         let sports_cache = Cache::builder()
             .max_capacity(4)
-            .time_to_live(Duration::from_secs(120))
+            .time_to_live(Duration::from_secs(300))
             .build();
 
         let epg_cache = Cache::builder()

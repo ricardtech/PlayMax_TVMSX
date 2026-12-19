@@ -7,10 +7,10 @@
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.7.5/dist/hls.min.js"></script>
   <style>
     :root {
-      --bg: #060911;
-      --surface: rgba(12, 17, 30, 0.90);
-      --card: rgba(14, 20, 34, 0.88);
-      --border: rgba(255, 255, 255, 0.10);
+      --bg: #05070b;
+      --surface: #0b0f17;
+      --card: #101521;
+      --border: rgba(255, 255, 255, 0.08);
       --accent: #38bdf8;
       --red: #ef4444;
       --green: #22c55e;
@@ -21,7 +21,7 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       width: 100%; height: 100%;
-      background: radial-gradient(circle at 75% 15%, #111b33 0%, #070b14 55%, #04060c 100%);
+      background: radial-gradient(circle at 80% 10%, #111827 0%, #070a11 45%, #04060a 100%);
       color: var(--text);
       font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
       overflow: hidden;
@@ -136,7 +136,7 @@
     .home-content > * + * { margin-top: 20px; }
     .hero-banner {
       position: relative; height: 255px; min-height: 255px; border-radius: 16px; overflow: hidden;
-      border: 1px solid var(--border); background: #0a101f;
+      border: 1px solid var(--border); background: #070a11;
       display: flex; align-items: flex-end; padding: 24px 28px; flex-shrink: 0;
     }
     .hero-bg {
@@ -145,7 +145,7 @@
     }
     .hero-grad {
       position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 1;
-      background: linear-gradient(90deg, #060911 32%, rgba(6,9,17,0.88) 58%, rgba(6,9,17,0.18) 100%);
+      background: linear-gradient(90deg, #05070b 32%, rgba(5,7,11,0.88) 58%, rgba(5,7,11,0.16) 100%);
     }
     .hero-info { position: relative; z-index: 2; max-width: 60%; display: flex; flex-direction: column; }
     .hero-info > * + * { margin-top: 8px; }
@@ -246,17 +246,27 @@
       padding: 8px 12px; border-radius: 10px; background: rgba(12,17,30,0.65); border: 1px solid var(--border);
     }
 
-    /* Detalhes de Filme / Série */
-    .detail-hero { display: flex; flex-direction: row; align-items: flex-start; }
+    /* Detalhes de Filme / Série — Bloco rolável sem encolhimento no Chrome 53 */
+    .detail-scroll-box {
+      display: block !important; flex: 1; min-height: 0; overflow-y: auto; padding: 22px;
+    }
+    .detail-hero { display: flex; flex-direction: row; align-items: flex-start; flex-shrink: 0; width: 100%; }
     .detail-poster {
       width: 190px; height: 285px; object-fit: cover; border-radius: 14px;
-      border: 1px solid var(--border); background: #0f172a; flex-shrink: 0; margin-right: 24px;
+      border: 1px solid var(--border); background: #0b0f17; flex-shrink: 0; margin-right: 24px;
     }
     .detail-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
     .detail-info > * + * { margin-top: 10px; }
     .detail-info h2 { font-size: 26px; font-weight: 800; line-height: 1.2; word-break: break-word; }
-    #detailEpisodesList { display: flex; flex-wrap: wrap; margin-top: 10px; }
-    #detailEpisodesList .list-item { width: calc(50% - 10px); min-width: 240px; margin: 0 10px 10px 0; }
+    #detailSeasonsBox {
+      display: none; width: 100%; margin-top: 22px; padding-top: 18px;
+      border-top: 1px solid var(--border); clear: both;
+    }
+    #detailEpisodesList { display: flex; flex-wrap: wrap; margin-top: 12px; width: 100%; }
+    #detailEpisodesList .list-item {
+      width: calc(50% - 10px); min-width: 240px; margin: 0 10px 10px 0;
+      background: #141a28; border: 1px solid var(--border);
+    }
 
     /* Catálogo Filmes / Séries */
     .catalog-layout { flex: 1; min-height: 0; display: flex; flex-direction: row; }
@@ -514,7 +524,6 @@
     <header class="topbar">
       <div class="topbar-left">
         <img src="/assets/logo.png" alt="PlayMax TV" />
-        <div class="icon-pill focusable" onclick="openView('account')" title="Minha Conta"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
       </div>
       <div class="topbar-right">
         <div class="mac-line">MAC do aparelho: <b id="hdrMac">--:--:--:--:--:--</b></div>
@@ -672,7 +681,7 @@
         <div class="sub-title" id="detailHeaderTitle">Detalhes</div>
         <button class="back-btn focusable" onclick="closeDetail()">← Voltar</button>
       </div>
-      <div class="panel-box" style="flex:1;padding:22px">
+      <div class="panel-box detail-scroll-box" id="detailScrollBox">
         <div class="detail-hero">
           <img id="detailPoster" class="detail-poster" />
           <div class="detail-info">
@@ -684,13 +693,14 @@
               <button class="btn focusable" id="detailRestartBtn" style="display:none"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>RECOMEÇAR</button>
               <button class="btn focusable" id="detailFavBtn" onclick="toggleFavoriteCurrent()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>FAVORITAR</button>
             </div>
+            <div id="detailSeasonInlineRow" style="display:none;align-items:center;flex-wrap:wrap;margin-top:12px">
+              <span style="font-weight:700;margin-right:12px;color:#e2e8f0">Temporada:</span>
+              <select id="detailSeasonSelect" class="focusable" onchange="renderEpisodes()" style="width:210px"></select>
+            </div>
           </div>
         </div>
-        <div id="detailSeasonsBox" style="display:none;flex-direction:column;margin-top:18px">
-          <div style="display:flex;align-items:center;flex-wrap:wrap;margin-bottom:10px">
-            <span style="font-weight:700;margin-right:12px">Temporada:</span>
-            <select id="detailSeasonSelect" class="focusable" onchange="renderEpisodes()" style="width:200px"></select>
-          </div>
+        <div id="detailSeasonsBox">
+          <div style="font-size:15px;font-weight:800;color:#e2e8f0;margin-bottom:4px">Episódios</div>
           <div id="detailEpisodesList"></div>
         </div>
       </div>
@@ -1035,8 +1045,60 @@ function getProgressKey(m) {
   if (m.type === "episode") return "ep:" + String(m.series_id) + ":" + String(m.season) + ":" + String(m.episode_num);
   return m.type + ":" + String(m.id);
 }
+function normalizeProgressSec(val, dur) {
+  var t = Number(val || 0);
+  var d = Number(dur || 0);
+  if (!isFinite(t) || t < 0) return { time: 0, duration: 0 };
+  if (!isFinite(d) || d < 0) d = 0;
+  // PlayMax Android (ExoPlayer) persiste em milissegundos (> 86400s = 24h)
+  if (d > 86400 || t > 86400) {
+    t = Math.floor(t / 1000);
+    d = Math.floor(d / 1000);
+  }
+  if (t > 43200) t = Math.floor(t / 1000);
+  if (d > 43200) d = Math.floor(d / 1000);
+  if (d > 0 && t > d) t = d;
+  return { time: Math.floor(t), duration: Math.floor(d) };
+}
+function normalizeSearchText(str) {
+  var s = String(str || "").toLowerCase();
+  var map = {
+    "á":"a","à":"a","â":"a","ã":"a","ä":"a","å":"a",
+    "é":"e","è":"e","ê":"e","ë":"e",
+    "í":"i","ì":"i","î":"i","ï":"i",
+    "ó":"o","ò":"o","ô":"o","õ":"o","ö":"o",
+    "ú":"u","ù":"u","û":"u","ü":"u",
+    "ç":"c","ñ":"n"
+  };
+  var out = "";
+  for (var i = 0; i < s.length; i++) {
+    var ch = s.charAt(i);
+    out += map[ch] || ch;
+  }
+  return out.toUpperCase();
+}
+function compactSearchText(str) {
+  return normalizeSearchText(str).replace(/[^A-Z0-9]/g, "");
+}
 function loadProgressMap() {
-  try { return JSON.parse(localStorage.getItem("pm_progress") || "{}"); } catch (_) { return {}; }
+  try {
+    var raw = JSON.parse(localStorage.getItem("pm_progress") || "{}");
+    var changed = false;
+    Object.keys(raw).forEach(function (k) {
+      var it = raw[k];
+      if (!it) return;
+      var norm = normalizeProgressSec(it.time, it.duration);
+      if (norm.time !== it.time || norm.duration !== it.duration) {
+        it.time = norm.time;
+        it.duration = norm.duration;
+        changed = true;
+      }
+    });
+    if (changed) {
+      try { localStorage.setItem("pm_progress", JSON.stringify(raw)); } catch (_) {}
+    }
+    return raw;
+  } catch (_) { return {}; }
 }
 function savePlaybackProgress(timeSec, durSec, forceCloud) {
   var m = state.activePlaybackMeta;
@@ -1302,19 +1364,18 @@ async function bootstrap(forceRefresh) {
           if (!state.history.some(function (h) { return h.type === tp && String(h.id) === sid; })) {
             state.history.push({ type: tp, id: sid, title: it.title || "" });
           }
-          var curT = Number(it.current_time || 0);
-          var durT = Number(it.duration || 0);
-          var comp = !!it.completed || (durT > 10 && curT / durT >= 0.92);
-          var upd = it.updated_at ? Date.parse(it.updated_at) || Date.now() : Date.now();
-          if (tp === "vod" && curT > 5) {
+          var norm = normalizeProgressSec(it.current_time || 0, it.duration || 0);
+          var comp = !!it.completed || (norm.duration > 10 && norm.time / norm.duration >= 0.92);
+          var upd = it.updated_at ? (Date.parse(it.updated_at) || 0) : 0;
+          if (tp === "vod" && norm.time >= 15) {
             var vk = "vod:" + sid;
-            if (!pMap[vk] || (pMap[vk].updated || 0) < upd) {
-              pMap[vk] = { time: Math.floor(curT), duration: Math.floor(durT), completed: comp, updated: upd };
+            if (!pMap[vk] || (pMap[vk].updated || 0) <= upd) {
+              pMap[vk] = { time: norm.time, duration: norm.duration, completed: comp, updated: upd };
             }
-          } else if (tp === "series" && curT > 5 && Number(it.season_num || 0) > 0 && Number(it.episode_num || 0) > 0) {
+          } else if (tp === "series" && norm.time >= 15 && Number(it.season_num || 0) > 0 && Number(it.episode_num || 0) > 0) {
             var ek = "ep:" + sid + ":" + String(it.season_num) + ":" + String(it.episode_num);
-            if (!pMap[ek] || (pMap[ek].updated || 0) < upd) {
-              pMap[ek] = { time: Math.floor(curT), duration: Math.floor(durT), completed: comp, updated: upd };
+            if (!pMap[ek] || (pMap[ek].updated || 0) <= upd) {
+              pMap[ek] = { time: norm.time, duration: norm.duration, completed: comp, updated: upd };
             }
           }
         });
@@ -1393,7 +1454,7 @@ function renderContinueWatchingStrip() {
 
   Object.keys(pMap).forEach(function (k) {
     var prog = pMap[k];
-    if (!prog || prog.completed || !prog.time || prog.time < 10) return;
+    if (!prog || prog.completed || !prog.time || prog.time < 15) return;
     if (k.indexOf("vod:") === 0) {
       var vid = k.slice(4);
       var vIdx = vods.findIndex(function (v) { return String(v.id) === vid; });
@@ -1428,6 +1489,17 @@ function renderContinueWatchingStrip() {
   });
   Object.keys(seenSeries).forEach(function (sid) { items.push(seenSeries[sid]); });
   items.sort(function (a, b) { return (b.updated || 0) - (a.updated || 0); });
+  var deduped = [];
+  var seenKeys = {};
+  items.forEach(function (it) {
+    var k1 = it.type + ":" + String(it.id);
+    var k2 = it.type + ":t:" + compactSearchText(it.title);
+    if (seenKeys[k1] || seenKeys[k2]) return;
+    seenKeys[k1] = true;
+    seenKeys[k2] = true;
+    deduped.push(it);
+  });
+  items = deduped;
   if (!items.length) {
     wrap.style.display = "none";
     row.innerHTML = "";
@@ -1500,12 +1572,26 @@ function selectCat(id) { state.activeCat = id; state.broadcastersFilter = ""; re
 
 function renderChannels() {
   var d = state.data;
-  var q = (document.getElementById("liveSearch").value || "").toUpperCase();
+  var qRaw = (document.getElementById("liveSearch").value || "").trim();
+  var qNorm = normalizeSearchText(qRaw);
+  var qComp = compactSearchText(qRaw);
   var list = (d.channels || []).filter(function (ch) {
-    if (q && ch.name.toUpperCase().indexOf(q) === -1) return false;
+    var chNorm = normalizeSearchText(ch.name);
+    var chComp = compactSearchText(ch.name);
+    if (qNorm && chNorm.indexOf(qNorm) === -1 && (!qComp || chComp.indexOf(qComp) === -1)) return false;
     if (state.broadcastersFilter) {
-      var parts = state.broadcastersFilter.toUpperCase().split(",").map(function (s) { return s.trim(); }).filter(Boolean);
-      return parts.some(function (b) { return ch.name.toUpperCase().indexOf(b.replace("+", "")) !== -1; });
+      var parts = state.broadcastersFilter.split(",").map(function (s) { return s.trim(); }).filter(Boolean);
+      return parts.some(function (b) {
+        var bNorm = normalizeSearchText(b).replace(/\+/g, "").trim();
+        var bComp = compactSearchText(b);
+        if (!bComp) return false;
+        if (chNorm.indexOf(bNorm) !== -1 || chComp.indexOf(bComp) !== -1) return true;
+        // Sinônimos comuns de emissoras brasileiras (ex.: CazéTV, SporTV, Prime Video, HBO Max)
+        if (bComp === "CAZETV" && (chComp.indexOf("CAZE") !== -1)) return true;
+        if (bComp.indexOf("PRIME") !== -1 && (chComp.indexOf("AMAZON") !== -1 || chComp.indexOf("PRIME") !== -1)) return true;
+        if (bComp === "MAX" && (chComp.indexOf("HBOMAX") !== -1 || chComp.indexOf("MAX") !== -1)) return true;
+        return false;
+      });
     }
     if (state.activeCat === "favorites") {
       return !!state.favorites["live:" + String(ch.id)] || (ch.variants || []).some(function (v) { return !!state.favorites["live:" + String(v.id)]; });
@@ -1516,15 +1602,14 @@ function renderChannels() {
       });
     }
     if (state.activeCat === "jogos") {
-      var u = ch.name.toUpperCase();
-      return u.indexOf("SPORT") !== -1 || u.indexOf("ESPORT") !== -1 || u.indexOf("ESPN") !== -1 || u.indexOf("PREMIERE") !== -1 || u.indexOf("CAZÉ") !== -1;
+      return chNorm.indexOf("SPORT") !== -1 || chNorm.indexOf("ESPORT") !== -1 || chNorm.indexOf("ESPN") !== -1 || chNorm.indexOf("PREMIERE") !== -1 || chComp.indexOf("CAZE") !== -1;
     }
     if (state.activeCat !== "all") return ch.category_id === state.activeCat;
     return true;
   });
   var lastId = null;
   try { var lc = JSON.parse(localStorage.getItem("pm_last_channel") || "null"); if (lc) lastId = String(lc.id); } catch (_) {}
-  if (!q && lastId) {
+  if (!qNorm && lastId) {
     var lastIdx = list.findIndex(function (ch) {
       return String(ch.id) === lastId || (ch.variants || []).some(function (v) { return String(v.id) === lastId; });
     });
@@ -1944,6 +2029,10 @@ async function openVodPlayer(idx) {
   document.getElementById("detailMeta").textContent = v.quality || "HD";
   document.getElementById("detailPlot").textContent = "Carregando sinopse...";
   document.getElementById("detailSeasonsBox").style.display = "none";
+  var sRow = document.getElementById("detailSeasonInlineRow");
+  if (sRow) sRow.style.display = "none";
+  var dBox = document.getElementById("detailScrollBox");
+  if (dBox) dBox.scrollTop = 0;
   refreshDetailActionButtons();
   syncFavoriteButtonsUI();
   showView("detail");
@@ -2205,6 +2294,10 @@ async function openSeriesDetail(idx) {
   document.getElementById("detailPlayBtn").style.display = "none";
   document.getElementById("detailRestartBtn").style.display = "none";
   document.getElementById("detailSeasonsBox").style.display = "none";
+  var sRow = document.getElementById("detailSeasonInlineRow");
+  if (sRow) sRow.style.display = "none";
+  var dBox = document.getElementById("detailScrollBox");
+  if (dBox) dBox.scrollTop = 0;
   document.getElementById("detailEpisodesList").innerHTML = "";
   syncFavoriteButtonsUI();
   showView("detail");
@@ -2219,7 +2312,8 @@ async function openSeriesDetail(idx) {
       if (dt.plot) document.getElementById("detailPlot").textContent = dt.plot;
       var sel = document.getElementById("detailSeasonSelect");
       sel.innerHTML = (dt.seasons || []).map(function (sn) { return '<option value="' + sn + '">Temporada ' + sn + '</option>'; }).join("");
-      document.getElementById("detailSeasonsBox").style.display = "flex";
+      if (sRow) sRow.style.display = "flex";
+      document.getElementById("detailSeasonsBox").style.display = "block";
       renderEpisodes();
       refreshDetailActionButtons();
       syncFocusables(document.getElementById("view-detail"));
@@ -2243,7 +2337,7 @@ function renderEpisodes() {
     } else if (prog && prog.time > 5) {
       statusBadge = '<span class="q-badge" style="background:rgba(56,189,248,0.22);color:#38bdf8">⏸ ' + formatTime(prog.time) + '</span>';
     }
-    return '<div class="list-item focusable" onclick="playEpisode(' + i + ')" style="padding:12px;background:rgba(30,41,59,0.75);border:1px solid var(--border)">' +
+    return '<div class="list-item focusable" onclick="playEpisode(' + i + ')" style="padding:12px">' +
       '<div><b>' + ep.episode_num + '. ' + ep.title + '</b><div style="font-size:12px;color:var(--muted)">' + (ep.duration || "") + '</div></div>' +
       statusBadge + '</div>';
   }).join("") || '<div style="color:var(--muted)">Nenhum episódio nesta temporada.</div>';
@@ -2367,14 +2461,19 @@ function renderGlobalSearchResults() {
   var box = document.getElementById("globalSearchResults");
   var inp = document.getElementById("globalSearchInput");
   if (!box || !state.data) return;
-  var q = (inp ? inp.value : "").trim().toUpperCase();
-  if (q.length < 2) {
+  var qRaw = (inp ? inp.value : "").trim();
+  if (qRaw.length < 2) {
     box.innerHTML = '<div style="color:var(--muted);padding:14px;font-size:14px">Digite pelo menos 2 letras para pesquisar em Canais ao Vivo, Filmes e Séries.</div>';
     return;
   }
-  var chs = (state.data.channels || []).filter(function (c) { return c.name.toUpperCase().indexOf(q) !== -1; });
-  var vods = (state.data.vods || []).filter(function (v) { return v.title.toUpperCase().indexOf(q) !== -1; });
-  var series = (state.data.series || []).filter(function (s) { return s.title.toUpperCase().indexOf(q) !== -1; });
+  var qNorm = normalizeSearchText(qRaw);
+  var qComp = compactSearchText(qRaw);
+  var matchTxt = function (t) {
+    return normalizeSearchText(t).indexOf(qNorm) !== -1 || (qComp && compactSearchText(t).indexOf(qComp) !== -1);
+  };
+  var chs = (state.data.channels || []).filter(function (c) { return matchTxt(c.name); });
+  var vods = (state.data.vods || []).filter(function (v) { return matchTxt(v.title); });
+  var series = (state.data.series || []).filter(function (s) { return matchTxt(s.title); });
   var html = "";
 
   if (chs.length) {
@@ -2530,7 +2629,20 @@ function renderSportsView() {
       '<div class="sport-channels">' + (chips || '<span class="ch-chip">Ver canais</span>') + '</div></div>';
   }).join("") || '<div style="color:var(--muted);padding:16px">Nenhum jogo encontrado hoje.</div>';
 }
-function openGameChannels(canaisCsv) { state.broadcastersFilter = canaisCsv; state.activeCat = "all"; openView("live"); }
+function openGameChannels(canaisCsv) {
+  state.broadcastersFilter = canaisCsv;
+  state.activeCat = "all";
+  var ls = document.getElementById("liveSearch");
+  if (ls) ls.value = "";
+  openView("live");
+  if (window._filteredChannels && window._filteredChannels.length > 0) {
+    setTimeout(function () {
+      var first = document.querySelector("#liveList .list-item");
+      if (first) try { first.focus(); } catch (_) {}
+      playChannel(0, false);
+    }, 80);
+  }
+}
 
 function renderAccountView() {
   var d = state.data; if (!d) return;
@@ -2579,7 +2691,15 @@ function moveSpatialFocus(dir) {
   });
   if (best) {
     best.focus();
-    try { best.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (_) {}
+    if (best.closest && best.closest("#homeHero")) {
+      var hc = document.querySelector(".home-content");
+      if (hc) hc.scrollTop = 0;
+    } else if (best.closest && best.closest(".detail-hero")) {
+      var db = document.getElementById("detailScrollBox");
+      if (db) db.scrollTop = 0;
+    } else {
+      try { best.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (_) {}
+    }
   }
 }
 

@@ -2,6 +2,22 @@
 
 Todas as mudanças notáveis do projeto **PlayMax TVMSX** serão documentadas neste arquivo.
 
+## [8.6.0] - 19/12/2026
+
+### Alterado
+- **Tema Escuro Cinema (Padrão Referência) ([public/app/index.html](public/app/index.html))**: substituído o fundo azulado lavado por paleta obsidian/preto cinema (`#05070b` / `#0b0f17` na sidebar e `#101521` nos cards) com alto contraste nas capas e foco D-Pad, mantendo responsividade automática para todos os modelos de Smart TV (LG webOS, Samsung Tizen, Philips, TCL, Hisense, Android TV), PC e Mobile.
+- **Remoção do ícone redundante de Usuário no topo ([public/app/index.html](public/app/index.html))**: removido `.icon-pill` da `.topbar-left` (já existe `Minha Conta` na sidebar), impedindo o foco D-Pad de fugir para o cabeçalho ao subir na Home.
+- **Carregamento inicial mais rápido (`bootstrap`) ([src/routes/msx.rs](src/routes/msx.rs), [src/state.rs](src/state.rs))**: busca de Esportes (`sports_fut`) executada em paralelo no `tokio::join!` junto com Live, VOD e Séries; TTLs de cache Moka ampliados (`auth_cache` 5 min, `live_cache` 10 min, `vod_cache` e `series_cache` 30 min, `sports_cache` 5 min).
+
+### Corrigido
+- **Banner principal da Home cortado ao subir com o controle remoto ([public/app/index.html](public/app/index.html))**: causa raiz — `scrollIntoView({ block: "nearest" })` parava assim que o botão `Assistir Agora` aparecia, deixando o topo do `#homeHero` escondido. Agora `moveSpatialFocus()` força `homeContent.scrollTop = 0` ao focar qualquer elemento dentro de `#homeHero` (e `detailScrollBox.scrollTop = 0` ao focar `.detail-hero`).
+- **Minutos absurdos (`696:36:34`, `444:26:05`) e duplicatas em `Continuar Assistindo` ([public/app/index.html](public/app/index.html))**: causa raiz — o PlayMax Android (ExoPlayer) persiste `current_time` e `duration` no Painel Unificado em **milissegundos**, enquanto o TVMSX lia como segundos. Criado `normalizeProgressSec()` (converte automaticamente valores > 86400s / 43200s para segundos e saneia o `localStorage`), filtro mínimo `>= 15s`, ordenação pelo `updated_at` real e deduplicação estrita por ID e título normalizado.
+- **Quebra de layout na tela de Detalhes de Séries com muitos episódios ([public/app/index.html](public/app/index.html))**: causa raiz — `.detail-hero` dentro de container flex vertical encolhia no Chrome 53 quando a lista de episódios crescia, fazendo `Temporada` e os episódios sobreporem o pôster e a sinopse. Container convertido para `.detail-scroll-box` (`display: block; overflow-y: auto;`), com seletor `Temporada` fixo logo abaixo dos botões `CONTINUAR`/`ASSISTIR` e grade de episódios abaixo do pôster sem sobreposição.
+- **Canais vindos de Esportes (APIFut) retornando `"Nenhum canal encontrado"` ([public/app/index.html](public/app/index.html))**: causa raiz — `renderChannels()` comparava strings sem remover acentos nem espaços (`"CazéTV"` não casava com `"CAZE TV"`). Adicionados `normalizeSearchText()` e `compactSearchText()` (compatíveis com Chrome 53) + sinônimos (`CazéTV`, `Prime Video`, `HBO Max`) e pré-seleção automática do 1º canal encontrado em `openGameChannels()`.
+
+### 📊 Métricas de Código
+- **Total**: **7.447 linhas** de código em **27 arquivos-fonte** (`21` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+
 ## [8.5.0] - 19/12/2026
 
 ### Adicionado

@@ -503,7 +503,18 @@ pub async fn get_app_bootstrap(
     let auth = resolve_auth(&state, &headers, &mac_address).await;
     let account = xtream::account_summary_from_auth(&auth);
 
-    let (live_cats, channels, vod_cats, vods, series_cats, series) = if auth.authenticated {
+    let sports_fut = async {
+        match state.sports_cache.get("hoje").await {
+            Some(c) => c,
+            None => {
+                let f = apifut::fetch_today_games(&state.http).await;
+                state.sports_cache.insert("hoje".to_string(), f.clone()).await;
+                f
+            }
+        }
+    };
+
+    let (live_cats, channels, vod_cats, vods, series_cats, series, games) = if auth.authenticated {
         let live_fut = async {
             match state.live_cache.get(&mac_address).await {
                 Some(c) => c,
@@ -534,19 +545,10 @@ pub async fn get_app_bootstrap(
                 }
             }
         };
-        let ((lc, ch), (vc, vd), (sc, sr)) = tokio::join!(live_fut, vod_fut, series_fut);
-        (lc, ch, vc, vd, sc, sr)
+        let ((lc, ch), (vc, vd), (sc, sr), gm) = tokio::join!(live_fut, vod_fut, series_fut, sports_fut);
+        (lc, ch, vc, vd, sc, sr, gm)
     } else {
-        (vec![], vec![], vec![], vec![], vec![], vec![])
-    };
-
-    let games = match state.sports_cache.get("hoje").await {
-        Some(c) => c,
-        None => {
-            let f = apifut::fetch_today_games(&state.http).await;
-            state.sports_cache.insert("hoje".to_string(), f.clone()).await;
-            f
-        }
+        (vec![], vec![], vec![], vec![], vec![], vec![], vec![])
     };
 
     Json(serde_json::json!({
