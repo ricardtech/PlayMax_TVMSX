@@ -206,22 +206,64 @@ Escuta `keydown` em fase de captura (`window.addEventListener("keydown", handleT
 - **Versionamento `8.0.8` (`80008`)**: sincronizado em `Cargo.toml`, `Cargo.lock`, `src/main.rs`, `src/state.rs`, `src/services/*`, `src/routes/*`, `public/plugins/interaction.html` e `public/app/index.html`.
 
 ### 7.2 Versão `8.0.7` (17/12/2026)
-- Margens excessivas ajustadas (`padding: 20px 28px 18px 28px`), ícones SVG inline no menu lateral (corrigindo glifos ausentes na LG webOS), Flexbox wrap em 5 pôsteres/linha, guarda de histórico `popstate` para botão Voltar, `enableWorker: false` no `hls.js` e promoção para tela cheia ao clicar novamente no canal ativo ou na prévia.
+1. **Margens externas excessivas, ícones faltando em `Séries`/`Configurações`, pôster gigante em `Filmes`, áudio sem imagem na `TV ao Vivo` e botão Voltar reiniciando o MSX**:
+   - *Causas raiz*:
+     - Padding lateral de `68px` deixava bordas vazias ao redor de toda a interface na TV;
+     - Emojis `🎞️` e `⚙️` não possuíam glifos na fonte da LG webOS;
+     - `.grid-cards` e `.sports-grid` ainda usavam `display: grid` (`repeat(auto-fill, minmax(...))`), colapsando para 1 coluna gigante na TV;
+     - O botão `Voltar` (`461`) disparava `popstate`/navegação do MSX para `start.json` por falta de guarda em `history.pushState` + `popstate` + `keyup`;
+     - `hls.js` com `enableWorker: true` falhava na decodificação de vídeo MSE em webOS (reproduzindo só áudio), e clicar novamente no canal recarregava a prévia em vez de abrir tela cheia.
+   - *Arquivo alterado*: `public/app/index.html` (`.app`, `.grid-cards`, `.poster-card`, `.sports-grid`, `.sport-card`, `.home-sidebar` SVGs, `stopLivePreview`, `renderHomeView`, `playChannel`, `playStreamInElement`, `handleBackNavigation`, `popstate`).
+   - *Solução*: Padding ajustado para `20px 28px 18px 28px`, SVGs inline em todo o menu lateral, Flexbox wrap em 5 colunas para pôsteres (3 no mobile), guarda completa de histórico (`popstate`), `enableWorker: false` / HLS nativo e promoção automática para tela cheia ao clicar novamente no canal ativo ou na prévia.
 
 ### 7.3 Versão `8.0.6` (16/12/2026)
-- Substituição de `max(clamp(...))` por padding compatível com Chromium legado da LG webOS, troca de `display: grid` por Flexbox horizontal e persistência de MAC via cookie `pm_mac` + `localStorage`.
+1. **Menu lateral ainda empilhado acima do Hero Banner e MAC/Versão ainda colados na borda da TV LG**:
+   - *Causa raiz*: (a) O motor Chromium embarcado no MSX da LG webOS não suporta `clamp()` dentro de `max()` no `padding` de `.app`, descartando toda a regra de padding (`padding: 0`) e colando o topo/direita na zona de overscan; (b) `display: grid` com `minmax(...)` em `.home-layout` e `.live-layout` colapsava em coluna única no mesmo motor WebView.
+   - *Arquivos alterados*: `public/app/index.html` (`.app`, `.topbar-right`, `.home-layout`, `.live-layout`, `.catalog-layout`, `bootstrap`), `src/services/mac.rs` (`resolve_persistent_mac`).
+   - *Solução*: Substituído `padding` por `38px 68px 34px 68px` universal com `font-size: 15px`; substituído `display: grid` por `display: flex; flex-direction: row` nos layouts principais (garantindo menu lateral à esquerda e preview de TV à direita em qualquer Smart TV); adicionado cookie `pm_mac` em conjunto com `localStorage` para manter o MAC após reset de link no MSX.
 
 ### 7.4 Versão `8.0.5` (16/12/2026)
-- Correção do breakpoint mobile (`@media (max-width: 720px)`) para impedir Smart TVs `960×540` de caírem no layout mobile.
+1. **Menu lateral empilhado acima do Hero Banner, TV ao Vivo em coluna única e corte de MAC/Versão em Smart TVs**:
+   - *Causa raiz*: Smart TVs LG webOS/MSX operam frequentemente com largura CSS de `960px` (`960x540` landscape). A media query `@media (max-width: 960px)` era acionada na TV, aplicando o layout mobile (`grid-template-columns: 1fr`), movendo o player para `order: -1` e sobrescrevendo o padding de overscan de `5vw`/`4.5vh` para `14px 16px`.
+   - *Arquivo alterado*: `public/app/index.html` (`@media`, `.home-layout`, `.home-sidebar`, `.side-btn`, `.live-layout`, `.catalog-layout`, `.focusable:focus`, `body`).
+   - *Solução*: Restringido o breakpoint mobile para `@media (max-width: 720px), (max-width: 900px) and (orientation: portrait)`, aplicadas colunas proporcionais (`minmax(...)`) para que menu lateral, lista e player coexistam lado a lado em qualquer TV (`960px`, `720p`, `1080p`, `4K`), foco interno sem corte em listas roláveis e remoção de `background-attachment: fixed`.
 
 ### 7.5 Versão `8.0.4` (16/12/2026)
-- Remoção do header manual `CF-Connecting-IP` em `painel_client.rs` (evitando erro Cloudflare `1000`).
+1. **MAC já liberado no Painel Unificado retornando "Aguardando Liberação"**:
+   - *Causa raiz*: Ao encaminhar `CF-Connecting-IP` manualmente no `reqwest` para `https://painel.ricardtv.top/api/v2/auth` (domínio protegido pela Cloudflare), a Cloudflare rejeitava a requisição com `HTTP 403` e corpo `error code: 1000` (proibição de spoofing de `CF-Connecting-IP` entre origens Cloudflare). O parser JSON falhava e caía no fallback `Aguardando Liberação`.
+   - *Arquivo alterado*: `src/services/painel_client.rs` (`authenticate_device`).
+   - *Solução*: Removido o header `CF-Connecting-IP` da requisição de saída, mantendo `X-Forwarded-For`, `X-Real-IP`, `client_ip` e `ip` no JSON, além de adicionar `warn!` com o status HTTP e corpo bruto caso ocorra resposta não-JSON.
+2. **Corte de MAC e Versão na borda direita/superior da Smart TV LG webOS**:
+   - *Causa raiz*: Padding fixo de `46px` lateral e `30px` superior em `.app` ainda ficava dentro da zona de overscan de ~5% de TVs 720p/1080p (`64px`/`96px` horizontais).
+   - *Arquivo alterado*: `public/app/index.html` (`.app`, `.topbar`, `.topbar-right`).
+   - *Solução*: Padding responsivo proporcional à tela (`clamp(32px, 4.5vh, 64px)` vertical e `clamp(48px, 5vw, 96px)` horizontal em TV/Desktop, mantendo `14px/16px` no mobile `<= 960px`) e tipografia fluida `clamp(12px, 1.15vw, 15px)` no cabeçalho.
 
 ### 7.6 Versão `8.0.3` (15/12/2026)
-- Normalização IPv6 `/64` em `mac.rs`, encaminhamento do IP real do cliente em `painel_client.rs`, texto prático na tela de ativação e navegação espacial universal para controles remotos.
+1. **Corte de MAC/Versão por Overscan em Smart TVs**:
+   - *Causa raiz*: Padding superior/lateral insuficiente (`.app` com `20px 32px`) fazia a área útil encostar na zona de overscan de TVs LG/Samsung.
+   - *Arquivos alterados*: `public/app/index.html` (`.app`).
+   - *Solução*: Padding ampliado para `max(30px, env(safe-area-inset-top))` vertical e `max(46px, env(safe-area-inset-right/left))` horizontal.
+2. **Texto da Tela de Ativação**:
+   - *Causa raiz*: Exibia a URL administrativa `https://painel.ricardtv.top` para o cliente final.
+   - *Arquivos alterados*: `public/app/index.html` (`renderActivation`).
+   - *Solução*: Substituído por instrução prática para o cliente informar o MAC ou enviar foto ao Suporte para liberação.
+3. **Duplicação de MACs e IP do Servidor (`82.38.28.209`) no Painel Unificado**:
+   - *Causa raiz*: (a) `src/services/mac.rs` incluía `Accept-Language` e o IPv6 completo na semente SHA-256, gerando novos MACs a cada rotação de IPv6 ou diferença de headers; (b) `src/services/painel_client.rs` fazia `POST` do backend Rust para o Painel Unificado sem encaminhar o IP real do cliente (`CF-Connecting-IP`/`X-Forwarded-For`), fazendo o Painel registrar o IP da VPS; (c) `public/app/index.html` não persistia o MAC no `localStorage`.
+   - *Arquivos alterados*: `src/services/mac.rs` (`resolve_persistent_mac`), `src/services/painel_client.rs` (`authenticate_device`), `src/routes/msx.rs` (`extract_client_ip`, `get_app_bootstrap`), `public/app/index.html` (`pm_device_mac`).
+   - *Solução*: Normalização IPv6 `/64`, remoção de `Accept-Language` da semente, persistência de `pm_device_mac` no `localStorage` e encaminhamento explícito do IP real do cliente nos headers e no JSON para `/api/v2/auth`.
+4. **Espaço Vazio no Hero Banner e Controle Remoto em Todas as Smart TVs**:
+   - *Causa raiz*: (a) `.hero-bg` sem `height: 100%` e `.hero-banner` com altura flexível gerava vão acima da imagem de destaque; (b) listener `keydown` em `document` (fase bubble) e lista restrita de keyCodes (`461` e `10009`) falhavam em WebViews/iframes do MSX e em outras marcas de Smart TV.
+   - *Arquivos alterados*: `public/app/index.html` (`.hero-banner`, `.hero-bg`, `focusFirstInView`, `normalizeTvKey`, `stepLiveChannel`, `handleTvKeydown`, `window.addEventListener("keydown", ..., true)`).
+   - *Solução*: Altura fixa `265px` com `.hero-bg` `height: 100%`, foco automático na janela e em toda troca de view, navegação espacial D-Pad e suporte universal a keyCodes de LG, Samsung, Philips, Panasonic, Sony, Hisense, Toshiba, Android TV, Fire TV e teclas de mídia/canal.
 
 ### 7.7 Versão `8.0.2` (14/12/2026)
-- Injeção de `Origin: https://pmtv.top` em `proxy.rs` (WARP / `CDNProxy_Rust`), remoção de exposição de DNS/senha na UI, sincronização de favoritos/progresso e telemetria Aptabase unificada.
+- **Proxy `CDNProxy_Rust` (`404`/`302` em `.m3u8` e `.ts`)**:
+  - *Causa raiz*: O proxy enviava requisições sem `Origin: https://pmtv.top`, fazendo o `CDNProxy_Rust` redirecionar (`302`) para o servidor IPTV sem passar pelo túnel WARP.
+  - *Arquivo alterado*: `src/routes/proxy.rs` (`stream_proxy`).
+  - *Solução*: Injeção obrigatória de `Origin: https://pmtv.top` e headers compatíveis, restaurando o fluxo pelo WARP.
+- **Privacidade, Agrupamento, Sincronização e Mobile**:
+  - Remoção de exposição de DNS/origem na UI (`src/services/xtream.rs`, `src/routes/msx.rs`, `public/app/index.html`).
+  - Último canal no topo da lista de TV ao Vivo, limpeza do player ao sair de canais para séries (`stopLivePreview`), sincronização de favoritos/histórico via `/api/app/favorites` e `/api/app/progress`, auto-play para o próximo episódio sem repetição, layout responsivo mobile e telemetria Aptabase unificada (`A-SH-3993755009`).
 
 ---
 
@@ -229,7 +271,32 @@ Escuta `keydown` em fase de captura (`window.addEventListener("keydown", handleT
 
 - **Total**: **6.117 linhas** de código em **26 arquivos-fonte** (`20` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
 - **Distribuição por extensão**:
-  - `.rs`: 20 arquivos (3.866 linhas)
-  - `.html`: 4 arquivos (2.063 linhas)
-  - `.toml`: 1 arquivo (26 linhas)
-  - `.yml`: 1 arquivo (23 linhas)
+  - `.rs`: 20 arquivos (**3.933 linhas**)
+  - `.html`: 4 arquivos (**2.135 linhas**)
+  - `.toml`: 1 arquivo (**26 linhas**)
+  - `.yml`: 1 arquivo (**23 linhas**)
+
+---
+
+## 9. Auditoria de Dependências, Versões e CVEs (`19/12/2026`)
+
+Varredura realizada sobre todos os **208 crates** do `Cargo.lock` via **OSV / RustSec / CVE API**, além da verificação de versão do **`hls.js`** (CDN jsDelivr) e da imagem base **Docker Alpine**.
+
+### 9.1 Resultado de Segurança (CVEs)
+- **CVEs exploráveis encontrados**: **0** (zero) em `Cargo.lock` (208 crates) e `hls.js`.
+- **Advisory informacional encontrado**: `chrono@0.4.45` → **`RUSTSEC-2026-0543`** (*`chrono is unmaintained`*, **sem CVE de segurança/exploração**). Atualizado via `cargo update` para a patch mais recente da série `0.4`. Recomenda-se planejar migração futura para `jiff` ou `time`.
+
+### 9.2 Atualizações Aplicadas vs Major Pendentes
+
+| Dependência | Antes | Depois / Latest | Ação |
+| :--- | :--- | :--- | :--- |
+| **`alpine` (Dockerfile)** | `3.21.10` | **`3.25.1`** (`alpine:3.25`) | ✅ Atualizada |
+| **`hls.js` (`index.html`, `player.html`)** | `1.5.15` | **`1.7.5`** | ✅ Atualizada |
+| **`tokio`, `chrono`, `tracing`, `tracing-subscriber`, `rustls`** | `1.54.1` / `0.4.45` / `0.1.44` / `0.3.23` / `0.23.48` | Patch mais recente (`cargo update`) | ✅ Atualizadas |
+| **`serde`, `serde_json`, `moka`, `urlencoding`, `futures-core`** | `1.0.230` / `1.0.157` / `0.12.16` / `2.1.3` / `0.3.34` | Latest | ✅ Em dia |
+| **`axum`** | `0.7.9` | `0.8.9` | ℹ️ Major com *breaking change* (`/:code` → `/{code}`) — planejada para ciclo dedicado |
+| **`tower-http`** | `0.6.11` | `0.7.1` | ℹ️ Major (acompanha migração `axum 0.8`) |
+| **`reqwest`** | `0.12.28` | `0.13.5` | ℹ️ Major — planejada para ciclo dedicado |
+| **`rand`** | `0.8.8` | `0.10.5` | ℹ️ Major — planejada para ciclo dedicado |
+
+> **Observação de runtime**: o projeto utiliza exclusivamente **Bun** (zero uso de `npm`/`node`/`npx` em código, build ou scripts). O `hls.js` é carregado diretamente via CDN jsDelivr.
