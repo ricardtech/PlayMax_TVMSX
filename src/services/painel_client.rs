@@ -42,8 +42,8 @@ pub async fn authenticate_device(
         "client_ip": client_ip,
         "ip": client_ip,
         "app_name": "PlayMax TVMSX",
-        "app_version": "8.0.7",
-        "version_code": 80007
+        "app_version": "8.0.8",
+        "version_code": 80008
     });
 
     let mut req = http
@@ -145,7 +145,7 @@ fn pick_str(root: &Value, profile: Option<&Value>, keys: &[&str]) -> Option<Stri
     None
 }
 
-fn fallback_unauthenticated(device_code: &str, msg: &str) -> PainelAuthSession {
+pub fn fallback_unauthenticated(device_code: &str, msg: &str) -> PainelAuthSession {
     PainelAuthSession {
         authenticated: false,
         blocked: false,

@@ -2,6 +2,20 @@
 
 Todas as mudanças notáveis do projeto **PlayMax TVMSX** serão documentadas neste arquivo.
 
+## [8.0.8] - 19/12/2026
+
+### Adicionado
+- **Proteção contra crawlers na origem ([src/main.rs](src/main.rs), [src/routes/msx.rs](src/routes/msx.rs))**: Nova rota `GET /robots.txt` (`Disallow: /`) e função `is_bot_or_desktop_browser` em `resolve_auth` bloqueando robôs de busca, scanners, navegadores headless e `Desktop / Browser` antes de chamar `painel.ricardtv.top/api/v2/auth`, preservando 100% das Smart TVs (LG webOS/NetCast, Samsung Tizen, Hisense/Toshiba VIDAA, Philips/Panasonic/AOC/Vewd/HbbTV e Android TV).
+- **Teste unitário de filtro Smart TV vs Bot/Desktop ([src/routes/msx.rs](src/routes/msx.rs))**: Garante liberação de Smart TVs e bloqueio de crawlers e navegadores genéricos de computador.
+
+### Corrigido
+- **Mini-player de TV ao Vivo reproduzindo apenas áudio sem vídeo ([public/app/index.html](public/app/index.html))**: Refatorada a prévia de TV ao Vivo para um cartão dedicado `.mini-player-card` com palco `16:9` (`.mini-video-stage` via `padding-top: 56.25%` compatível com motores legados webOS/Tizen), `<video id="liveVideo">` em `position: absolute` com `background: transparent` (sem `overflow: hidden`/`border-radius` direto sobre a superfície acelerada por hardware), cabeçalho (título/qualidade) acima do vídeo e controles (status/Mbps, Favorito e Tela Cheia) abaixo — eliminando obstruções e tela preta no mini-player.
+- **Proporções da Smart TV e coluna de canais ([public/app/index.html](public/app/index.html))**: Adicionada classe `.live-channels-box` (`flex: 1; min-width: 0; min-height: 0; overflow: hidden`) ao container da coluna central (antes apenas `#liveList` interno tinha `flex: 1`, distorcendo o layout de 3 colunas). Incluídas media queries dedicadas para Smart TVs **1280×720** (`min-width: 721px and max-height: 760px`) e **Full HD/4K** (`min-width: 1600px`).
+- **Atualização de versão para `8.0.8` (`80008`)**: Sincronizada em `Cargo.toml`, `Cargo.lock`, `src/main.rs`, `src/state.rs`, `src/services/*`, `src/routes/*`, `public/plugins/interaction.html` e `public/app/index.html`.
+
+### 📊 Métricas de Código
+- **Total**: **6.117 linhas** de código em **26 arquivos-fonte** (`20` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+
 ## [8.0.7] - 17/12/2026
 
 ### Corrigido

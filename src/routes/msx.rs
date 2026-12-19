@@ -50,6 +50,27 @@ pub fn resolve_base_url(headers: &HeaderMap, cfg: &AppConfig) -> String {
     cfg.public_msx_url.clone()
 }
 
+fn is_bot_or_desktop_browser(user_agent: &str, device_type: &str) -> bool {
+    let dt = device_type.trim().to_ascii_lowercase();
+    if dt.contains("desktop / browser") || dt == "browser" || dt == "web" {
+        return true;
+    }
+    let ua = user_agent.trim().to_ascii_lowercase();
+    if ua.len() < 5 {
+        return true;
+    }
+    const BOT_TOKENS: &[&str] = &[
+        "bot", "crawler", "spider", "slurp", "googlebot", "bingbot", "yandex", "baiduspider",
+        "duckduckbot", "ahrefs", "semrush", "mj12bot", "dotbot", "petalbot", "bytespider",
+        "gptbot", "claudebot", "anthropic", "perplexitybot", "ccbot", "applebot", "amazonbot",
+        "facebookexternalhit", "facebot", "twitterbot", "whatsapp", "telegrambot", "discordbot",
+        "slackbot", "linkedinbot", "headless", "phantomjs", "playwright", "puppeteer", "selenium",
+        "webdriver", "curl/", "wget/", "python-requests", "python-urllib", "go-http-client",
+        "scrapy", "zgrab", "censys", "shodan", "masscan", "nuclei", "nikto", "nmap",
+    ];
+    BOT_TOKENS.iter().any(|t| ua.contains(t))
+}
+
 async fn resolve_auth(
     state: &Arc<AppState>,
     headers: &HeaderMap,
@@ -64,6 +85,15 @@ async fn resolve_auth(
         .and_then(|v| v.to_str().ok())
         .unwrap_or("");
     let detected = device_detector::detect_device(None, ua);
+
+    // Impede que crawlers e navegadores genéricos de computador registrem MACs falsos no painel.
+    if is_bot_or_desktop_browser(ua, &detected.device_type) {
+        return painel_client::fallback_unauthenticated(
+            mac_address,
+            "Acesso automático bloqueado para navegadores de desktop e robôs. Abra pela Smart TV.",
+        );
+    }
+
     let model = detected
         .model_hint
         .clone()
@@ -157,7 +187,7 @@ pub async fn get_home_json(
             "Tipo de Aparelho": detected.device_type,
             "Navegador": detected.browser_engine,
             "Modelo": model,
-            "Versão App": "8.0.7 (80007)"
+            "Versão App": "8.0.8 (80008)"
         }),
     );
 
@@ -213,7 +243,7 @@ pub async fn get_live_json(
             "Tipo de Aparelho": detected.device_type,
             "Navegador": detected.browser_engine,
             "Modelo": model,
-            "Versão App": "8.0.7 (80007)"
+            "Versão App": "8.0.8 (80008)"
         }),
     );
 
@@ -268,7 +298,7 @@ pub async fn get_vod_json(
             "Tipo de Aparelho": detected.device_type,
             "Navegador": detected.browser_engine,
             "Modelo": model,
-            "Versão App": "8.0.7 (80007)"
+            "Versão App": "8.0.8 (80008)"
         }),
     );
 
@@ -360,7 +390,7 @@ pub async fn get_account_json(
             "Tipo de Aparelho": detected.device_type,
             "Navegador": detected.browser_engine,
             "Modelo": model,
-            "Versão App": "8.0.7 (80007)"
+            "Versão App": "8.0.8 (80008)"
         }),
     );
 
@@ -498,7 +528,7 @@ pub async fn get_app_bootstrap(
         "mac": mac_address,
         "base_url": base,
         "painel_url": state.config.painel_url,
-        "version": "8.0.7",
+        "version": "8.0.8",
         "authenticated": auth.authenticated,
         "account": account,
         "live_categories": live_cats,
@@ -509,4 +539,33 @@ pub async fn get_app_bootstrap(
         "series": series,
         "games": games
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_bot_or_desktop_browser;
+
+    #[test]
+    fn allows_smart_tvs_and_blocks_bots_and_desktop() {
+        assert!(!is_bot_or_desktop_browser(
+            "Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 WebAppManager",
+            "Smart TV"
+        ));
+        assert!(!is_bot_or_desktop_browser(
+            "Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.5) AppleWebKit/537.36 QN55Q60A",
+            "Smart TV"
+        ));
+        assert!(!is_bot_or_desktop_browser(
+            "Mozilla/5.0 (Linux; VIDAA/6.0; Hisense) AppleWebKit/537.36",
+            "Smart TV"
+        ));
+        assert!(is_bot_or_desktop_browser(
+            "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+            "Desktop / Browser"
+        ));
+        assert!(is_bot_or_desktop_browser(
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36",
+            "Desktop / Browser"
+        ));
+    }
 }

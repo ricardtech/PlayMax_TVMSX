@@ -138,10 +138,41 @@
     .sub-title { font-size: 21px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
     .back-btn { padding: 8px 16px; border-radius: 10px; background: rgba(255,255,255,0.08); border: 1px solid var(--border); color: #fff; font-weight: 600; font-size: 14px; }
 
-    .live-layout { flex: 1; min-height: 0; display: flex; flex-direction: row; gap: 14px; }
-    #liveCats { width: 200px; flex-shrink: 0; }
-    #liveList { flex: 1; min-width: 0; }
-    .live-layout .player-wrap { width: 38%; max-width: 440px; min-width: 270px; flex-shrink: 0; }
+    .live-layout { flex: 1; min-height: 0; display: flex; flex-direction: row; gap: 14px; align-items: stretch; }
+    #liveCats { width: 195px; flex-shrink: 0; }
+    .live-channels-box { flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
+    #liveList { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    .live-preview-col {
+      width: 40%; max-width: 520px; min-width: 320px; flex-shrink: 0;
+      display: flex; flex-direction: column; gap: 10px; min-height: 0;
+    }
+    .mini-player-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px;
+      display: flex; flex-direction: column; gap: 10px; flex-shrink: 0;
+    }
+    .mini-player-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .mini-player-head .hud-pill {
+      max-width: 76%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .mini-video-stage {
+      position: relative; width: 100%; height: 0; padding-top: 56.25%;
+      background: #000; border: 1px solid var(--border); border-radius: 8px;
+    }
+    .mini-video-stage video {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      object-fit: contain; background: transparent; display: block;
+      z-index: 1; cursor: pointer;
+    }
+    .mini-player-foot {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .mini-player-tip {
+      font-size: 12px; color: var(--muted); text-align: center; line-height: 1.4;
+      padding: 8px 10px; border-radius: 10px; background: rgba(15,23,42,0.55); border: 1px solid var(--border);
+    }
     .catalog-layout { flex: 1; min-height: 0; display: flex; flex-direction: row; gap: 14px; }
     #vodCats, #seriesCats { width: 210px; flex-shrink: 0; }
     .catalog-layout > :last-child { flex: 1; min-width: 0; }
@@ -229,6 +260,38 @@
     }
     .setting-row select { width: 230px; }
 
+    /* Proporções otimizadas para Smart TV 1280x720 (viewport padrão MSX / Tizen / webOS) */
+    @media (min-width: 721px) and (max-height: 760px) {
+      .app { padding: 14px 22px 12px 22px; gap: 8px; }
+      .topbar-left img { height: 40px; }
+      .topbar-right { font-size: 13px; }
+      .meta-line { font-size: 12px; }
+      .home-sidebar { width: 192px; padding: 10px 8px; gap: 4px; }
+      .side-btn { padding: 9px 10px; font-size: 13px; }
+      .hero-banner { height: 215px; min-height: 215px; padding: 18px 22px; }
+      .hero-title { font-size: 24px; }
+      .strip-card { width: 122px; }
+      .strip-card img { height: 172px; }
+      .sub-header { margin-bottom: 6px; }
+      .sub-title { font-size: 19px; }
+      #liveCats { width: 180px; }
+      .live-preview-col { width: 41%; min-width: 340px; max-width: 480px; }
+      .mini-player-card { padding: 10px; gap: 8px; }
+      .list-item { padding: 8px 10px; font-size: 13px; }
+      .poster-card { width: calc(20% - 12px); }
+    }
+
+    /* Proporções amplas para Smart TV Full HD / 4K (>= 1600px) */
+    @media (min-width: 1600px) {
+      .app { padding: 26px 38px 22px 38px; gap: 16px; }
+      .topbar-left img { height: 54px; }
+      .home-sidebar { width: 250px; }
+      .side-btn { font-size: 16px; padding: 12px 14px; }
+      #liveCats { width: 240px; }
+      .live-preview-col { width: 42%; max-width: 640px; }
+      .list-item { font-size: 16px; padding: 12px 14px; }
+    }
+
     @media (max-width: 720px), (max-width: 900px) and (orientation: portrait) {
       html, body { height: auto; min-height: 100%; overflow-y: auto; overflow-x: hidden; }
       .app {
@@ -255,8 +318,9 @@
       .live-layout, .catalog-layout { flex-direction: column; gap: 10px; }
       .sports-grid { gap: 10px; }
       .sport-card { width: 100%; min-width: 0; }
-      #liveCats, #vodCats, #seriesCats, .live-layout .player-wrap { width: 100%; max-width: none; min-width: 0; }
-      .live-layout .player-wrap { order: -1; aspect-ratio: 16/9; max-height: 210px; }
+      #liveCats, #vodCats, #seriesCats, .live-preview-col { width: 100%; max-width: none; min-width: 0; }
+      .live-preview-col { order: -1; }
+      .mini-player-tip { display: none; }
       #liveCats, #vodCats, #seriesCats {
         flex-direction: row; overflow-x: auto; overflow-y: hidden;
         padding: 8px; gap: 6px; max-height: none; flex-shrink: 0;
@@ -287,7 +351,7 @@
       </div>
       <div class="topbar-right">
         <div class="mac-line">MAC do aparelho: <b id="hdrMac">--:--:--:--:--:--</b></div>
-        <div class="meta-line" id="hdrMeta">Vencimento: -- • Versão 8.0.7</div>
+        <div class="meta-line" id="hdrMeta">Vencimento: -- • Versão 8.0.8</div>
       </div>
     </header>
 
@@ -370,23 +434,28 @@
       </div>
       <div class="live-layout">
         <div class="panel-box" id="liveCats"></div>
-        <div class="panel-box">
+        <div class="panel-box live-channels-box">
           <input class="search-input" id="liveSearch" placeholder="Pesquisar canal..." oninput="renderChannels()" />
-          <div id="liveList" style="display:flex;flex-direction:column;gap:6px"></div>
+          <div id="liveList"></div>
         </div>
-        <div class="player-wrap" id="livePlayerWrap" style="height:100%">
-          <div class="player-hud-top">
-            <span class="hud-pill" id="liveNowTitle">1 clique: prévia • 2 cliques: tela cheia</span>
-            <span class="hud-pill" id="liveQualityPill" style="color:var(--yellow)">AUTO</span>
-          </div>
-          <video id="liveVideo" autoplay playsinline onclick="if(state.activeChannelIdx>=0)playChannel(state.activeChannelIdx,true)" style="width:100%;height:100%;background:#000;display:block;flex:1;min-height:0;cursor:pointer"></video>
-          <div class="player-hud-bottom">
-            <span class="hud-pill" id="liveHud" style="color:var(--accent)">Auto-Failover Ativo</span>
-            <div style="display:flex;gap:8px">
-              <button class="btn focusable" style="padding:7px 12px;font-size:12px" onclick="toggleFavoriteCurrent()">★ Favorito</button>
-              <button class="btn focusable" style="padding:7px 12px;font-size:12px" onclick="toggleFullscreen('livePlayerWrap')">⛶ Tela Cheia</button>
+        <div class="live-preview-col">
+          <div class="mini-player-card" id="livePlayerWrap">
+            <div class="mini-player-head">
+              <span class="hud-pill" id="liveNowTitle">Selecione um canal</span>
+              <span class="hud-pill" id="liveQualityPill" style="color:var(--yellow)">AUTO</span>
+            </div>
+            <div class="mini-video-stage">
+              <video id="liveVideo" autoplay playsinline webkit-playsinline preload="auto" onclick="if(state.activeChannelIdx>=0)playChannel(state.activeChannelIdx,true)"></video>
+            </div>
+            <div class="mini-player-foot">
+              <span class="hud-pill" id="liveHud" style="color:var(--accent)">Auto-Failover Ativo</span>
+              <div style="display:flex;gap:8px">
+                <button class="btn focusable" style="padding:7px 12px;font-size:12px" onclick="toggleFavoriteCurrent()">★ Favorito</button>
+                <button class="btn focusable" style="padding:7px 12px;font-size:12px" onclick="if(state.activeChannelIdx>=0){playChannel(state.activeChannelIdx,true)}else{toggleFullscreen('livePlayerWrap')}">⛶ Tela Cheia</button>
+              </div>
             </div>
           </div>
+          <div class="mini-player-tip">1 clique: prévia ao vivo • 2º clique no mesmo canal ou no vídeo: tela cheia</div>
         </div>
       </div>
     </section>
@@ -789,7 +858,7 @@ function reportEvent(evName, channelName, extra) {
   var body = {
     device_id: mac,
     user_agent: navigator.userAgent,
-    app_version: "8.0.7",
+    app_version: "8.0.8",
     event: evName,
     current_channel: channelName || null,
     username: (state.data && state.data.account && state.data.account.username) ? state.data.account.username : null,
@@ -1049,6 +1118,9 @@ function playChannel(idx, openFull) {
 function playStreamInElement(video, hud, qPill, sources, idx, title, isLive) {
   video._autoEndedFired = false;
   video._resumeApplied = false;
+  video.muted = false;
+  video.style.display = "block";
+  video.style.visibility = "visible";
   if (idx >= sources.length) {
     hud.textContent = "Canal indisponível no momento.";
     reportError("StreamPlaybackError", "Todas as fontes falharam para " + title, "Fontes: " + sources.join(" | "), title, sources[0]);

@@ -1,6 +1,6 @@
 # PlayMax TVMSX
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-8.0.7-e11d48?style=flat-square)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-8.0.8-e11d48?style=flat-square)
 ![Rust](https://img.shields.io/badge/Rust-Axum%20%2B%20Tokio-orange?style=flat-square)
 ![MSX](https://img.shields.io/badge/Media%20Station%20X-Smart%20TVs%20%26%20Mobile-blue?style=flat-square)
 
@@ -8,7 +8,7 @@ Portal e backend oficial **Media Station X (MSX)** do ecossistema **PlayMax TV**
 
 ## Recursos Principais
 
-- **WebApp Full-Screen TV & Mobile (`8.0.7`)**: Home estilo streaming (menu lateral + Hero Banner + Filmes e Séries recentes), totalmente adaptativo para Smart TVs e celulares (com `safe-area-inset` para câmera/notch).
+- **WebApp Full-Screen TV & Mobile (`8.0.8`)**: Home estilo streaming (menu lateral + Hero Banner + Filmes e Séries recentes), totalmente adaptativo para Smart TVs `1280×720` / `1920×1080` e celulares (com `safe-area-inset` para câmera/notch), com mini-player `16:9` de TV ao Vivo sem sobreposição de HUD e proteção `robots.txt` + filtro anti-bot.
 - **Autenticação por MAC Persistente + Painel Unificado**: Liberação remota via `painel.ricardtv.top/api/v2/auth`, sincronização de **Favoritos** e **Histórico** (`profile_id`) compatível com o **PlayMax_v7**, sem expor DNS ou credenciais ao cliente.
 - **TV ao Vivo Inteligente**: Agrupamento de canais duplicados, seleção automática do último canal assistido no topo da lista, auto-failover transparente e escolha de formato (`HLS .m3u8` / `MPEG-TS .ts`).
 - **Player HTML5 Customizado (`hls.js`)**: HUD com qualidade em tempo real, Mbps, seleção de áudio/legenda/velocidade, `-10s`/`+10s` e próximo episódio em séries.
