@@ -70,7 +70,7 @@ async fn main() {
             get(routes::msx::proxy_painel_sync).post(routes::msx::proxy_painel_sync),
         )
         // Encurtador de links & redirector
-        .route("/s/:code", get(routes::shortener::resolve_short_link))
+        .route("/s/{code}", get(routes::shortener::resolve_short_link))
         .route(
             "/api/shortener",
             get(routes::shortener::list_short_links).post(routes::shortener::create_short_link),
@@ -125,7 +125,7 @@ async fn root_handler(State(state): State<Arc<AppState>>, headers: HeaderMap) ->
 <html lang="pt-BR"><head><meta charset="UTF-8"><title>PlayMax TVMSX</title>
 <style>body{background:#090d16;color:#f8fafc;font-family:system-ui,sans-serif;padding:40px;max-width:720px;margin:auto}
 a{color:#38bdf8;text-decoration:none}li{margin:10px 0}code{background:#1e293b;padding:2px 8px;border-radius:6px}</style></head>
-<body><img src="/assets/logo.png" alt="PlayMax TV" style="height:54px;margin-bottom:16px"><h1>PlayMax TVMSX (Rust/Axum v8.0.8)</h1><p>Servidor ativo. Links de teste:</p><ul>
+<body><img src="/assets/logo.png" alt="PlayMax TV" style="height:54px;margin-bottom:16px"><h1>PlayMax TVMSX (Rust/Axum v8.0.9)</h1><p>Servidor ativo. Links de teste:</p><ul>
 <li><a href="/app/index.html"><strong>Abrir Interface Smart TV (WebApp)</strong></a></li>
 <li><a href="/start.json">/start.json</a> (Entrada Media Station X)</li>
 <li><a href="/msx/home.json">/msx/home.json</a> (Home / MAC do aparelho)</li>

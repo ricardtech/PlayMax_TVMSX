@@ -1,4 +1,4 @@
-# Documentação Técnica Completa — PlayMax TVMSX (`v8.0.8`)
+# Documentação Técnica Completa — PlayMax TVMSX (`v8.0.9`)
 
 > **Coração Técnico Oficial do Projeto**: este documento concentra toda a arquitetura, esqueleto completo de arquivos, módulos, rotas, serviços, variáveis de ambiente, regras anti-bot, player, proporções Smart TV, controle remoto universal, causas raiz históricas e métricas do **PlayMax TVMSX**, permitindo diagnosticar e corrigir qualquer ponto em minutos sem vasculhar o código-fonte.
 
@@ -17,8 +17,9 @@ O **PlayMax TVMSX** é o servidor oficial **Media Station X (MSX)** do ecossiste
 
 ### 1.2 Stack e Desempenho
 - **Linguagem e Runtime**: **Rust** (`edition = "2021"`), sem garbage collector.
-- **Framework Web**: **Axum `0.7`** sobre **Tokio** (async I/O multi-thread).
-- **Cliente HTTP**: **Reqwest `0.12`** com pool de conexões persistente (`rustls-tls`).
+- **Framework Web**: **Axum `0.8.9`** sobre **Tokio `1.54.2`** (async I/O multi-thread).
+- **Cliente HTTP**: **Reqwest `0.13.5`** com pool de conexões persistente (`rustls`).
+- **Tempo / Timestamps**: **Jiff `1.1.1`** (`features = ["serde"]`) — substituiu `chrono` zerando `RUSTSEC-2026-0543`.
 - **Cache em Memória**: **Moka `0.12`** com TTL configurável para sessões de autenticação, catálogos Live/VOD/Séries e detalhes (`vod_info` / `series_info`).
 - **Pegada de Memória**: ~15–40 MB em operação normal; limite de `128M` configurado no `docker-compose.yml`.
 - **Rede e Exposição**: Sem exposição de porta direta no host em produção; todo o tráfego HTTPS entra pelo **Cloudflare Tunnel** apontando para o container na porta interna `3080` (ex.: `https://pmtv.top` / `https://msx.ricardtv.top`).
@@ -77,13 +78,13 @@ PlayMax_TVMSX/
 
 ## 3. Toolchain, Build, Docker e Infraestrutura
 
-### 3.1 Dependências Principais (`Cargo.toml` — `v8.0.8`)
-- `axum` (`0.7`), `tower` (`0.5`), `tower-http` (`0.6`, `fs`, `cors`, `compression-full`)
-- `tokio` (`1`, `full`), `tokio-util` (`0.7`, `io`), `futures` (`0.3`)
-- `reqwest` (`0.12`, `json`, `stream`, `rustls-tls`)
-- `serde` (`1`), `serde_json` (`1`), `moka` (`0.12`, `future`)
-- `sha2` (`0.10`), `hex` (`0.4`), `uuid` (`1`, `v4`), `chrono` (`0.4`)
-- `url` (`2`), `urlencoding` (`2`), `rand` (`0.8`), `tracing` / `tracing-subscriber`
+### 3.1 Dependências Principais (`Cargo.toml` — `v8.0.9`)
+- `axum` (`0.8.9`), `tower-http` (`0.7.1`, `cors`, `fs`, `trace`, `compression-gzip`)
+- `tokio` (`1.54.2`, `full`), `futures-core` (`0.3.34`)
+- `reqwest` (`0.13.5`, `json`, `stream`, `rustls`)
+- `serde` (`1.0.230`), `serde_json` (`1.0.157`), `moka` (`0.12.16`, `future`)
+- `jiff` (`1.1.1`, `serde`), `rand` (`0.10.5`), `urlencoding` (`2.1.3`)
+- `tracing` (`0.1.45`), `tracing-subscriber` (`0.3.24`, `env-filter`)
 
 ### 3.2 Build e Deploy Remoto (`SRV01BR`)
 - **Regra operacional**: sempre compilar, testar, gerar a imagem Docker e publicar diretamente no **SRV01BR** (`ssh srv01br`), mantendo o serviço Swarm `play-max-msx-zvvyeh` na tag **`alaxricard/playmax-tvmsx:latest`** (nunca fixar tag de versão no Swarm).
@@ -191,7 +192,24 @@ Escuta `keydown` em fase de captura (`window.addEventListener("keydown", handleT
 
 ---
 
-## 7. Registro Técnico de Correções e Causa Raiz (`v8.0.2` → `v8.0.8`)
+## 7. Registro Técnico de Correções e Causa Raiz (`v8.0.2` → `v8.0.9`)
+
+### 7.0 Versão `8.0.9` (19/12/2026)
+- **Migração dos 5 majors Rust (zero CVEs / zero advisories)**:
+  - *Causa*: `axum 0.7`, `tower-http 0.6`, `reqwest 0.12`, `rand 0.8` estavam em majors antigas e `chrono` disparava o aviso informacional `RUSTSEC-2026-0543` (`unmaintained`).
+  - *Arquivos alterados*: `Cargo.toml`, `Cargo.lock`, `src/main.rs` (`"/s/:code"` → `"/s/{code}"`), `src/routes/shortener.rs` (`jiff::Timestamp`, `rand::distr::Alphanumeric`, `rand::rng()`), `src/services/aptabase.rs` (`jiff::Timestamp::now().to_string()`), `src/services/traffic.rs` (`jiff::Timestamp`, `duration_since`), `src/services/xtream.rs` (`jiff::Timestamp::from_second`, `strftime`).
+  - *Validação*: `cargo test` **11 passed; 0 failed** e scan OSV/RustSec sobre **220 crates** com **0 vulnerabilidades e 0 advisories**.
+- **Voltar de uma série aberta na `Home` caía em tela de `Séries` vazia** (vídeos `11-48-27.mp4` e `11-48-30.mp4`):
+  - *Causa raiz*: `openSeriesDetail` sobrescrevia `state.catalogView = "series"` mesmo quando aberta da `Home`.
+  - *Solução*: `openSeriesDetail` detecta a view ativa (`view-home` → `"home"`, `view-series` → `"series"`) e `closeDetail()` auto-renderiza `renderSeriesView()`/`renderVodView()` se a grade estiver vazia.
+- **Página de detalhes de filme/série cortada no celular** (`video_11-48-27.mp4`):
+  - *Causa raiz*: `grid-template-columns: 190px 1fr` inline comprimia título e sinopse em telas estreitas.
+  - *Solução*: classe `.detail-hero` responsiva (lado a lado na TV, coluna centralizada no celular) e `#detailEpisodesList` em Flexbox.
+- **Ícone cinza gigante do Android WebView e aba `Início` cortada à esquerda no celular** (`video_11-48-27.mp4`):
+  - *Solução*: `poster` SVG escuro transparente em `#liveVideo` e `#mainVideo`, e `padding: 6px 10px` em `.home-sidebar` no mobile.
+- **Mini-player preto na LG webOS** (`video_11-48-30.mp4`):
+  - *Causa raiz*: `height: 0; padding-top: 56.25%` com `background: #000` colapsava o plano de vídeo acelerado por hardware em WebViews antigos da LG.
+  - *Solução*: `resizeMiniVideoStage()` define altura explícita real (`16:9`, mínimo `180px`) e fundo `transparent` em `.mini-video-stage`.
 
 ### 7.1 Versão `8.0.8` (19/12/2026)
 - **Crawlers poluindo `Aguardando Ativação` no Painel Unificado**:
@@ -267,36 +285,39 @@ Escuta `keydown` em fase de captura (`window.addEventListener("keydown", handleT
 
 ---
 
-## 8. Métricas de Código (`v8.0.8`)
+## 8. Métricas de Código (`v8.0.9`)
 
-- **Total**: **6.117 linhas** de código em **26 arquivos-fonte** (`20` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+- **Total**: **6.158 linhas** de código em **26 arquivos-fonte** (`20` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
 - **Distribuição por extensão**:
   - `.rs`: 20 arquivos (**3.933 linhas**)
-  - `.html`: 4 arquivos (**2.135 linhas**)
+  - `.html`: 4 arquivos (**2.176 linhas**)
   - `.toml`: 1 arquivo (**26 linhas**)
   - `.yml`: 1 arquivo (**23 linhas**)
 
 ---
 
-## 9. Auditoria de Dependências, Versões e CVEs (`19/12/2026`)
+## 9. Auditoria de Dependências, Versões e CVEs (`19/12/2026` — Pós-Migração `v8.0.9`)
 
-Varredura realizada sobre todos os **208 crates** do `Cargo.lock` via **OSV / RustSec / CVE API**, além da verificação de versão do **`hls.js`** (CDN jsDelivr) e da imagem base **Docker Alpine**.
+Varredura realizada sobre todos os **220 crates** do `Cargo.lock` via **OSV / RustSec / CVE API**, além do **`hls.js`** (CDN jsDelivr) e da imagem base **Docker Alpine**.
 
 ### 9.1 Resultado de Segurança (CVEs)
-- **CVEs exploráveis encontrados**: **0** (zero) em `Cargo.lock` (208 crates) e `hls.js`.
-- **Advisory informacional encontrado**: `chrono@0.4.45` → **`RUSTSEC-2026-0543`** (*`chrono is unmaintained`*, **sem CVE de segurança/exploração**). Atualizado via `cargo update` para a patch mais recente da série `0.4`. Recomenda-se planejar migração futura para `jiff` ou `time`.
+- **CVEs exploráveis encontrados**: **0 (zero)** em `Cargo.lock` (220 crates) e `hls.js`.
+- **Advisories informacionais (RustSec)**: **0 (zero)** — **`RUSTSEC-2026-0543` (`chrono`) eliminado** com a migração para **`jiff 1.1.1`**.
 
-### 9.2 Atualizações Aplicadas vs Major Pendentes
+### 9.2 Estado Final das Dependências (`v8.0.9`)
 
-| Dependência | Antes | Depois / Latest | Ação |
+| Dependência | Antes (`v8.0.8`) | Atual (`v8.0.9`) | Status |
 | :--- | :--- | :--- | :--- |
-| **`alpine` (Dockerfile)** | `3.21.10` | **`3.25.1`** (`alpine:3.25`) | ✅ Atualizada |
-| **`hls.js` (`index.html`, `player.html`)** | `1.5.15` | **`1.7.5`** | ✅ Atualizada |
-| **`tokio`, `chrono`, `tracing`, `tracing-subscriber`, `rustls`** | `1.54.1` / `0.4.45` / `0.1.44` / `0.3.23` / `0.23.48` | Patch mais recente (`cargo update`) | ✅ Atualizadas |
-| **`serde`, `serde_json`, `moka`, `urlencoding`, `futures-core`** | `1.0.230` / `1.0.157` / `0.12.16` / `2.1.3` / `0.3.34` | Latest | ✅ Em dia |
-| **`axum`** | `0.7.9` | `0.8.9` | ℹ️ Major com *breaking change* (`/:code` → `/{code}`) — planejada para ciclo dedicado |
-| **`tower-http`** | `0.6.11` | `0.7.1` | ℹ️ Major (acompanha migração `axum 0.8`) |
-| **`reqwest`** | `0.12.28` | `0.13.5` | ℹ️ Major — planejada para ciclo dedicado |
-| **`rand`** | `0.8.8` | `0.10.5` | ℹ️ Major — planejada para ciclo dedicado |
+| **`axum`** | `0.7.9` | **`0.8.9`** | ✅ Latest (0 CVEs) |
+| **`tower-http`** | `0.6.11` | **`0.7.1`** | ✅ Latest (0 CVEs) |
+| **`reqwest`** | `0.12.28` | **`0.13.5`** | ✅ Latest (0 CVEs) |
+| **`rand`** | `0.8.8` | **`0.10.5`** | ✅ Latest (0 CVEs) |
+| **`jiff`** (substituiu `chrono`) | `chrono 0.4.46` | **`jiff 1.1.1`** | ✅ Latest (0 CVEs / 0 advisories) |
+| **`tokio`** | `1.54.1` | **`1.54.2`** | ✅ Latest (0 CVEs) |
+| **`serde` / `serde_json` / `moka`** | `1.0.230` / `1.0.157` / `0.12.16` | Latest | ✅ Latest (0 CVEs) |
+| **`rustls` / `hyper-rustls`** | `0.23.48` / `0.27.10` | **`0.23.49` / `0.27.11`** | ✅ Latest (0 CVEs) |
+| **`tracing` / `tracing-subscriber`** | `0.1.44` / `0.3.23` | **`0.1.45` / `0.3.24`** | ✅ Latest (0 CVEs) |
+| **`hls.js` (`index.html`, `player.html`)** | `1.5.15` | **`1.7.5`** | ✅ Latest (0 CVEs) |
+| **`alpine` (`Dockerfile`)** | `3.21.10` | **`3.25.1`** (`alpine:3.25`) | ✅ Latest |
 
 > **Observação de runtime**: o projeto utiliza exclusivamente **Bun** (zero uso de `npm`/`node`/`npx` em código, build ou scripts). O `hls.js` é carregado diretamente via CDN jsDelivr.

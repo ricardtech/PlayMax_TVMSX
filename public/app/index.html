@@ -158,13 +158,30 @@
       max-width: 76%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
     .mini-video-stage {
-      position: relative; width: 100%; height: 0; padding-top: 56.25%;
-      background: #000; border: 1px solid var(--border); border-radius: 8px;
+      position: relative; width: 100%; min-height: 180px;
+      background: transparent; border: 1px solid var(--border); border-radius: 8px;
     }
     .mini-video-stage video {
       position: absolute; top: 0; left: 0; width: 100%; height: 100%;
       object-fit: contain; background: transparent; display: block;
       z-index: 1; cursor: pointer;
+    }
+    .detail-hero {
+      display: flex; flex-direction: row; gap: 22px; align-items: flex-start;
+    }
+    .detail-poster {
+      width: 190px; aspect-ratio: 2/3; object-fit: cover; border-radius: 14px;
+      border: 1px solid var(--border); background: #0f172a; flex-shrink: 0;
+    }
+    .detail-info {
+      flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px;
+    }
+    .detail-info h2 { font-size: 26px; font-weight: 800; line-height: 1.2; word-break: break-word; }
+    #detailEpisodesList {
+      display: flex; flex-wrap: wrap; gap: 10px;
+    }
+    #detailEpisodesList .list-item {
+      width: calc(50% - 5px); min-width: 240px;
     }
     .mini-player-foot {
       display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
@@ -307,8 +324,14 @@
       .sub-header { margin-bottom: 6px; }
       .sub-title { font-size: 17px; }
       .home-layout { flex-direction: column; gap: 10px; }
-      .home-sidebar { width: 100%; flex-direction: row; overflow-x: auto; padding: 6px; gap: 6px; }
+      .home-sidebar { width: 100%; flex-direction: row; overflow-x: auto; padding: 6px 10px; gap: 6px; justify-content: flex-start; }
       .side-btn { padding: 8px 11px; font-size: 12px; white-space: nowrap; }
+      .detail-hero { flex-direction: column; align-items: center; text-align: center; gap: 14px; }
+      .detail-poster { width: 150px; }
+      .detail-info { width: 100%; align-items: center; }
+      .detail-info h2 { font-size: 20px; }
+      .detail-info .btn-row { justify-content: center !important; flex-wrap: wrap; }
+      #detailEpisodesList .list-item { width: 100%; min-width: 0; }
       .hero-banner { min-height: 175px; padding: 16px; }
       .hero-info { max-width: 100%; }
       .hero-title { font-size: 20px; }
@@ -351,7 +374,7 @@
       </div>
       <div class="topbar-right">
         <div class="mac-line">MAC do aparelho: <b id="hdrMac">--:--:--:--:--:--</b></div>
-        <div class="meta-line" id="hdrMeta">Vencimento: -- • Versão 8.0.8</div>
+        <div class="meta-line" id="hdrMeta">Vencimento: -- • Versão 8.0.9</div>
       </div>
     </header>
 
@@ -445,7 +468,7 @@
               <span class="hud-pill" id="liveQualityPill" style="color:var(--yellow)">AUTO</span>
             </div>
             <div class="mini-video-stage">
-              <video id="liveVideo" autoplay playsinline webkit-playsinline preload="auto" onclick="if(state.activeChannelIdx>=0)playChannel(state.activeChannelIdx,true)"></video>
+              <video id="liveVideo" autoplay playsinline webkit-playsinline preload="auto" poster="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3Crect width='16' height='9' fill='%23050914'/%3E%3C/svg%3E" onclick="if(state.activeChannelIdx>=0)playChannel(state.activeChannelIdx,true)"></video>
             </div>
             <div class="mini-player-foot">
               <span class="hud-pill" id="liveHud" style="color:var(--accent)">Auto-Failover Ativo</span>
@@ -497,10 +520,10 @@
         <button class="back-btn focusable" onclick="closeDetail()">← Voltar</button>
       </div>
       <div class="panel-box" style="flex:1;padding:22px;gap:18px">
-        <div style="display:grid;grid-template-columns:190px 1fr;gap:22px;align-items:start">
-          <img id="detailPoster" style="width:190px;aspect-ratio:2/3;object-fit:cover;border-radius:14px;border:1px solid var(--border);background:#0f172a" />
-          <div style="display:flex;flex-direction:column;gap:10px">
-            <h2 id="detailTitle" style="font-size:26px;font-weight:800"></h2>
+        <div class="detail-hero">
+          <img id="detailPoster" class="detail-poster" />
+          <div class="detail-info">
+            <h2 id="detailTitle"></h2>
             <div id="detailMeta" style="font-size:13px;color:var(--accent)"></div>
             <p id="detailPlot" style="font-size:14px;line-height:1.55;color:#cbd5e1;max-width:780px"></p>
             <div class="btn-row" style="justify-content:flex-start;margin-top:8px">
@@ -510,11 +533,11 @@
           </div>
         </div>
         <div id="detailSeasonsBox" style="display:none;flex-direction:column;gap:12px">
-          <div style="display:flex;align-items:center;gap:12px">
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
             <span style="font-weight:700">Temporada:</span>
             <select id="detailSeasonSelect" onchange="renderEpisodes()" style="width:200px"></select>
           </div>
-          <div id="detailEpisodesList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px"></div>
+          <div id="detailEpisodesList"></div>
         </div>
       </div>
     </section>
@@ -529,7 +552,7 @@
             <span class="hud-pill" id="mainHud" style="color:var(--accent)">Conectando...</span>
           </div>
         </div>
-        <video id="mainVideo" autoplay playsinline style="flex:1;min-height:0"></video>
+        <video id="mainVideo" autoplay playsinline webkit-playsinline preload="auto" poster="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3Crect width='16' height='9' fill='%23050914'/%3E%3C/svg%3E" style="flex:1;min-height:0"></video>
         <div class="player-hud-bottom" style="flex-direction:column;align-items:stretch;gap:10px">
           <div id="seekRow" style="display:flex;align-items:center;gap:12px">
             <span id="timeCurr" style="font-size:12px;font-family:monospace;min-width:58px">00:00</span>
@@ -793,6 +816,7 @@ function showView(id) {
   }
   document.querySelectorAll(".view").forEach(function (v) { v.classList.remove("active"); });
   document.getElementById("view-" + id).classList.add("active");
+  if (id === "live") setTimeout(resizeMiniVideoStage, 20);
   focusFirstInView(id);
 }
 
@@ -858,7 +882,7 @@ function reportEvent(evName, channelName, extra) {
   var body = {
     device_id: mac,
     user_agent: navigator.userAgent,
-    app_version: "8.0.8",
+    app_version: "8.0.9",
     event: evName,
     current_channel: channelName || null,
     username: (state.data && state.data.account && state.data.account.username) ? state.data.account.username : null,
@@ -1109,6 +1133,7 @@ function playChannel(idx, openFull) {
     playStreamInElement(document.getElementById("mainVideo"), document.getElementById("mainHud"), document.getElementById("mainQualityPill"), sources, 0, ch.name, true);
     toggleFullscreen("mainPlayerWrap");
   } else {
+    resizeMiniVideoStage();
     document.getElementById("liveNowTitle").textContent = ch.name;
     document.getElementById("liveQualityPill").textContent = ch.quality || "AUTO";
     playStreamInElement(document.getElementById("liveVideo"), document.getElementById("liveHud"), document.getElementById("liveQualityPill"), sources, 0, ch.name, true);
@@ -1319,8 +1344,22 @@ function startVodPlayback(v) {
 }
 
 function closeDetail() {
-  showView(state.catalogView || "home");
+  var dest = state.catalogView || "home";
+  if (dest === "series" && !document.querySelector("#seriesGrid .poster-card")) {
+    renderSeriesView();
+  } else if (dest === "vod" && !document.querySelector("#vodGrid .poster-card")) {
+    renderVodView();
+  }
+  showView(dest);
 }
+
+function resizeMiniVideoStage() {
+  var st = document.querySelector(".mini-video-stage");
+  if (st && st.clientWidth > 0) {
+    st.style.height = Math.max(180, Math.round(st.clientWidth * 9 / 16)) + "px";
+  }
+}
+window.addEventListener("resize", resizeMiniVideoStage);
 
 function populateTracks(h, video) {
   var selA = document.getElementById("selAudio");
@@ -1469,7 +1508,9 @@ function renderSeriesGrid() {
 
 async function openSeriesDetail(idx) {
   var s = (window._filteredSeries || [])[idx]; if (!s) return;
-  state.catalogView = "series";
+  var curActive = document.querySelector(".view.active");
+  if (curActive && curActive.id === "view-home") state.catalogView = "home";
+  else if (curActive && curActive.id === "view-series") state.catalogView = "series";
   state.currentMedia = { type: "series", id: s.id, title: s.title };
   document.getElementById("detailHeaderTitle").textContent = "🎞️ Série";
   document.getElementById("detailTitle").textContent = s.title;

@@ -1,4 +1,4 @@
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use serde::Serialize;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -18,7 +18,7 @@ pub struct DeviceSession {
     pub current_channel: Option<String>,
     pub last_speed_mbps: Option<f64>,
     pub last_ping_ms: Option<u64>,
-    pub last_seen: DateTime<Utc>,
+    pub last_seen: Timestamp,
 }
 
 /// Métricas agregadas de tráfego e failover em tempo real.
@@ -36,7 +36,7 @@ pub struct TrafficSnapshot {
 
 /// Rastreador lock-free + sessão em memória para consumo mínimo de RAM.
 pub struct TrafficTracker {
-    pub started_at: DateTime<Utc>,
+    pub started_at: Timestamp,
     pub total_bytes: AtomicU64,
     pub total_requests: AtomicU64,
     pub total_failovers: AtomicU64,
@@ -47,7 +47,7 @@ pub struct TrafficTracker {
 impl TrafficTracker {
     pub fn new() -> Self {
         Self {
-            started_at: Utc::now(),
+            started_at: Timestamp::now(),
             total_bytes: AtomicU64::new(0),
             total_requests: AtomicU64::new(0),
             total_failovers: AtomicU64::new(0),
@@ -95,13 +95,13 @@ impl TrafficTracker {
             current_channel: None,
             last_speed_mbps: None,
             last_ping_ms: None,
-            last_seen: Utc::now(),
+            last_seen: Timestamp::now(),
         });
 
         entry.brand = detected.brand.clone();
         entry.os_family = detected.os_family.clone();
         entry.os_version = detected.os_version.clone();
-        entry.last_seen = Utc::now();
+        entry.last_seen = Timestamp::now();
         if current_channel.is_some() {
             entry.current_channel = current_channel;
         }
@@ -114,10 +114,10 @@ impl TrafficTracker {
     }
 
     pub async fn snapshot(&self) -> TrafficSnapshot {
-        let now = Utc::now();
+        let now = Timestamp::now();
         let mut map = self.sessions.write().await;
         // Remove sessões inativas há mais de 30 minutos para manter RAM enxuta
-        map.retain(|_, s| (now - s.last_seen).num_minutes() < 30);
+        map.retain(|_, s| now.duration_since(s.last_seen).as_secs() < 1800);
 
         let mut brand_breakdown: HashMap<String, usize> = HashMap::new();
         for s in map.values() {
@@ -132,7 +132,7 @@ impl TrafficTracker {
             total_requests: self.total_requests.load(Ordering::Relaxed),
             total_failovers: self.total_failovers.load(Ordering::Relaxed),
             active_streams: self.active_streams.load(Ordering::Relaxed),
-            uptime_seconds: (now - self.started_at).num_seconds(),
+            uptime_seconds: now.duration_since(self.started_at).as_secs(),
             connected_devices_count: sessions.len(),
             brand_breakdown,
             active_sessions: sessions,

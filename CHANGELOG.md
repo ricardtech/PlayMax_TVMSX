@@ -2,6 +2,27 @@
 
 Todas as mudanças notáveis do projeto **PlayMax TVMSX** serão documentadas neste arquivo.
 
+## [8.0.9] - 19/12/2026
+
+### Alterado
+- **Migração completa dos 5 majors Rust ([Cargo.toml](Cargo.toml), [Cargo.lock](Cargo.lock), [src/main.rs](src/main.rs), [src/routes/shortener.rs](src/routes/shortener.rs), [src/services/aptabase.rs](src/services/aptabase.rs), [src/services/traffic.rs](src/services/traffic.rs), [src/services/xtream.rs](src/services/xtream.rs))**:
+  - `axum 0.7.9 → 0.8.9` (`"/s/:code"` migrado para `"/s/{code}"`).
+  - `tower-http 0.6.11 → 0.7.1`.
+  - `reqwest 0.12.28 → 0.13.5` (`rustls`).
+  - `rand 0.8.8 → 0.10.5` (`rand::distr::Alphanumeric` + `rand::rng()`).
+  - **`chrono 0.4.46` → `jiff 1.1.1`** (`features = ["serde"]`), eliminando o advisory **`RUSTSEC-2026-0543`**.
+- **Atualização de versão para `8.0.9` (`80009`)**: sincronizada em `Cargo.toml`, `Cargo.lock`, `src/main.rs`, `src/state.rs`, `src/services/*`, `src/routes/*`, `public/plugins/interaction.html` e `public/app/index.html`.
+- **Segurança — Zero Advisories / Zero CVEs**: scan OSV/RustSec sobre **220 crates** do `Cargo.lock` resultou em **`0` vulnerabilidades e `0` advisories** (`hls.js@1.7.5` e `alpine:3.25` igualmente limpos).
+
+### Corrigido
+- **Voltar de uma série aberta na `Home` caía em tela de `Séries` vazia ([public/app/index.html](public/app/index.html))**: `openSeriesDetail` sobrescrevia `state.catalogView = "series"` mesmo quando aberta da `Home`. Agora preserva a tela de origem (`view-home` vs `view-series`) e `closeDetail()` auto-renderiza `renderSeriesView()`/`renderVodView()` se a grade estiver vazia.
+- **Página de detalhes de filme/série cortada no celular ([public/app/index.html](public/app/index.html))**: substituído `grid-template-columns: 190px 1fr` inline por `.detail-hero` responsivo (lado a lado na TV, empilhado e centralizado no celular) e `#detailEpisodesList` em Flexbox.
+- **Ícone cinza padrão do WebView no player e aba `Início` cortada no celular ([public/app/index.html](public/app/index.html))**: adicionado `poster` SVG escuro transparente em `#liveVideo` e `#mainVideo`, e `padding: 6px 10px` em `.home-sidebar` no mobile.
+- **Mini-player preto na LG webOS ([public/app/index.html](public/app/index.html))**: substituído `height: 0; padding-top: 56.25%` + `background: #000` em `.mini-video-stage` por altura explícita real calculada via `resizeMiniVideoStage()` (`16:9`, mínimo `180px`) e fundo `transparent`, eliminando o colapso do plano de vídeo acelerado por hardware.
+
+### 📊 Métricas de Código
+- **Total**: **6.158 linhas** de código em **26 arquivos-fonte** (`20` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+
 ## [8.0.8] - 19/12/2026
 
 ### Adicionado

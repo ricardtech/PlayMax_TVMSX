@@ -643,8 +643,8 @@ pub fn format_br_date(raw: &str) -> String {
     }
     if s.chars().all(|c| c.is_ascii_digit()) {
         if let Ok(ts) = s.parse::<i64>() {
-            if let Some(dt) = chrono::DateTime::from_timestamp(ts, 0) {
-                return dt.format("%d/%m/%Y %H:%M").to_string();
+            if let Ok(ts) = jiff::Timestamp::from_second(ts) {
+                return ts.strftime("%d/%m/%Y %H:%M").to_string();
             }
         }
     }

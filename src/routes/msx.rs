@@ -187,7 +187,7 @@ pub async fn get_home_json(
             "Tipo de Aparelho": detected.device_type,
             "Navegador": detected.browser_engine,
             "Modelo": model,
-            "Versão App": "8.0.8 (80008)"
+            "Versão App": "8.0.9 (80009)"
         }),
     );
 
@@ -243,7 +243,7 @@ pub async fn get_live_json(
             "Tipo de Aparelho": detected.device_type,
             "Navegador": detected.browser_engine,
             "Modelo": model,
-            "Versão App": "8.0.8 (80008)"
+            "Versão App": "8.0.9 (80009)"
         }),
     );
 
@@ -298,7 +298,7 @@ pub async fn get_vod_json(
             "Tipo de Aparelho": detected.device_type,
             "Navegador": detected.browser_engine,
             "Modelo": model,
-            "Versão App": "8.0.8 (80008)"
+            "Versão App": "8.0.9 (80009)"
         }),
     );
 
@@ -390,7 +390,7 @@ pub async fn get_account_json(
             "Tipo de Aparelho": detected.device_type,
             "Navegador": detected.browser_engine,
             "Modelo": model,
-            "Versão App": "8.0.8 (80008)"
+            "Versão App": "8.0.9 (80009)"
         }),
     );
 
@@ -528,7 +528,7 @@ pub async fn get_app_bootstrap(
         "mac": mac_address,
         "base_url": base,
         "painel_url": state.config.painel_url,
-        "version": "8.0.8",
+        "version": "8.0.9",
         "authenticated": auth.authenticated,
         "account": account,
         "live_categories": live_cats,

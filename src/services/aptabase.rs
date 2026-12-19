@@ -1,4 +1,4 @@
-use chrono::Utc;
+use jiff::Timestamp;
 use reqwest::Client;
 use serde_json::{json, Value};
 use tracing::{debug, warn};
@@ -30,7 +30,7 @@ pub fn track_event_async(
             .unwrap_or("Smart TV");
 
         let payload = json!({
-            "timestamp": Utc::now().to_rfc3339(),
+            "timestamp": Timestamp::now().to_string(),
             "sessionId": session_id,
             "eventName": event_name,
             "systemProps": {
@@ -38,9 +38,9 @@ pub fn track_event_async(
                 "osName": os_name,
                 "osVersion": os_version,
                 "locale": "pt-BR",
-                "appVersion": "8.0.8",
-                "appBuildNumber": "80008",
-                "sdkVersion": "playmax-tvmsx-rust@8.0.8",
+                "appVersion": "8.0.9",
+                "appBuildNumber": "80009",
+                "sdkVersion": "playmax-tvmsx-rust@8.0.9",
                 "deviceModel": device_model
             },
             "props": props
@@ -80,15 +80,15 @@ pub fn track_error_async(
     tokio::spawn(async move {
         let url = format!("{APTABASE_ENDPOINT}/api/v0/error");
         let payload = json!({
-            "timestamp": Utc::now().to_rfc3339(),
+            "timestamp": Timestamp::now().to_string(),
             "sessionId": session_id,
             "platform": "SmartTV",
             "osName": os_name,
             "osVersion": os_version,
             "locale": "pt-BR",
-            "appVersion": "8.0.8",
-            "appBuildNumber": "80008",
-            "sdkVersion": "playmax-tvmsx-rust@8.0.8",
+            "appVersion": "8.0.9",
+            "appBuildNumber": "80009",
+            "sdkVersion": "playmax-tvmsx-rust@8.0.9",
             "errorMessage": error_message,
             "errorType": error_type,
             "severity": "erro",

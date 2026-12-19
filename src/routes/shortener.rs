@@ -4,8 +4,8 @@ use axum::{
     response::{IntoResponse, Redirect},
     Json,
 };
-use chrono::Utc;
-use rand::{distributions::Alphanumeric, Rng};
+use jiff::Timestamp;
+use rand::{distr::Alphanumeric, RngExt};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::sync::Arc;
@@ -131,7 +131,7 @@ pub async fn create_short_link(
     let entry = ShortLink {
         code: code.clone(),
         target_url: target.clone(),
-        created_at: Utc::now().to_rfc3339(),
+        created_at: Timestamp::now().to_string(),
         clicks: 0,
         isgd_url: isgd_url.clone(),
     };
@@ -176,7 +176,7 @@ fn sanitize_code(raw: &str) -> String {
 }
 
 fn generate_code() -> String {
-    rand::thread_rng()
+    rand::rng()
         .sample_iter(&Alphanumeric)
         .take(6)
         .map(char::from)
