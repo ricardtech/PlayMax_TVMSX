@@ -1,4 +1,4 @@
-# Documentação Técnica Completa — PlayMax TVMSX (`v8.2.0`)
+# Documentação Técnica Completa — PlayMax TVMSX (`v8.3.0`)
 
 > **Coração Técnico Oficial do Projeto**: este documento concentra toda a arquitetura, esqueleto completo de arquivos, módulos, rotas, serviços, variáveis de ambiente, regras anti-bot, player, proporções Smart TV, controle remoto universal, causas raiz históricas e métricas do **PlayMax TVMSX**, permitindo diagnosticar e corrigir qualquer ponto em minutos sem vasculhar o código-fonte.
 
@@ -195,7 +195,17 @@ Escuta `keydown` em fase de captura (`window.addEventListener("keydown", handleT
 
 ---
 
-## 7. Registro Técnico de Correções e Causa Raiz (`v8.0.2` → `v8.2.0`)
+## 7. Registro Técnico de Correções e Causa Raiz (`v8.0.2` → `v8.3.0`)
+
+### 7.0.0.2 Versão `8.3.0` (19/12/2026)
+- **Compatibilidade total Chrome 53 / LG webOS (`Chrome/53.0.2785.34`)**:
+  - *Causa raiz*: `.hero-grad` ainda usava `inset: 0` (ignorado pelo Chrome 53, quebrando o gradiente do Hero Banner) e 14 containers inline (incluindo o HUD do player) ainda usavam `gap:`, fazendo os botões do player sobreporem a barra de progresso.
+  - *Solução*: substituído `inset: 0` por `top/right/bottom/left: 0`, removidos 100% dos `gap:` inline e adicionados fallbacks explícitos antes de `max()`/`clamp()`.
+- **Botões do Player travados no `-10s`, ordem de botões, seletor de Temporada/Episódio e leitura à distância**:
+  - *Causa raiz*: `handleTvKeydown` em `#view-player` interceptava `LEFT`/`RIGHT` para chamar `seekRelative(-10)`/`seekRelative(10)`, impedindo o controle remoto de mover o foco para os demais botões do HUD; além disso, `stepLiveChannel` referenciava `state.liveVisibleChannels` inexistente.
+  - *Solução*: `Play/Pause` (`#btnPlayPause`) movido para 1º lugar e focado ao abrir; D-Pad `LEFT`/`RIGHT`/`UP`/`DOWN` navega livremente por todos os botões e `<select>` do HUD; adicionados `#selPlayerSeason` e `#selPlayerEp` para trocar Temporada/Episódio sem sair do player; qualidade (`#mainQualityPill`/`#liveQualityPill`) e tráfego Mbps (`#mainHud`/`#liveHud`) ampliados (`17px` / `15px`).
+- **Ícones ausentes (`□`) na LG webOS**:
+  - *Solução*: todos os emojis de seções (`Filmes Recentes`, `Séries Recentes`, `TV ao Vivo`, `Filmes`, `Séries`, `Esportes`, `Configurações`, `Minha Conta`) e botões do Player substituídos por SVGs inline universais.
 
 ### 7.0.0.1 Versão `8.2.0` (19/12/2026)
 - **Fonte única de versão (`VERSION` + `build.rs` + `GET /version.json`)**:
@@ -311,12 +321,12 @@ Escuta `keydown` em fase de captura (`window.addEventListener("keydown", handleT
 
 ---
 
-## 8. Métricas de Código (`v8.2.0`)
+## 8. Métricas de Código (`v8.3.0`)
 
-- **Total**: **6.300 linhas** de código em **27 arquivos-fonte** (`21` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+- **Total**: **6.380 linhas** de código em **27 arquivos-fonte** (`21` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
 - **Distribuição por extensão**:
   - `.rs`: 21 arquivos (**4.022 linhas**)
-  - `.html`: 4 arquivos (**2.229 linhas**)
+  - `.html`: 4 arquivos (**2.309 linhas**)
   - `.toml`: 1 arquivo (**26 linhas**)
   - `.yml`: 1 arquivo (**23 linhas**)
 

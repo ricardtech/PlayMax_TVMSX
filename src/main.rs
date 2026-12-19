@@ -144,7 +144,7 @@ a{{color:#38bdf8;text-decoration:none}}li{{margin:10px 0}}code{{background:#1e29
 <li><a href="/plugins/player.html">/plugins/player.html</a> (Player HTML5 hls.js)</li>
 <li><a href="/api/traffic">/api/traffic</a> (Métricas em tempo real)</li>
 <li><a href="/version.json">/version.json</a> (Versão unificada)</li>
-</ul><p>Gestão administrativa: integrada ao <code>painel.ricardtv.top</code>.</p></body></html>"#
+</ul></body></html>"#
         ))
         .into_response();
     }

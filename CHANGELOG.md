@@ -2,6 +2,26 @@
 
 Todas as mudanças notáveis do projeto **PlayMax TVMSX** serão documentadas neste arquivo.
 
+## [8.3.0] - 19/12/2026
+
+### Adicionado
+- **Seletor de Temporada e Episódio dentro do Player ([public/app/index.html](public/app/index.html))**: ao assistir Séries, os seletores `#selPlayerSeason` e `#selPlayerEp` (`syncPlayerSeriesSelectors`, `onPlayerSeasonChange`, `onPlayerEpisodeChange`) permitem trocar de temporada e episódio diretamente pelo HUD sem sair do player.
+
+### Corrigido
+- **Compatibilidade 100% Chrome 53 / LG webOS (`Chrome/53.0.2785.34`) ([public/app/index.html](public/app/index.html))**:
+  - Eliminados **100%** dos resquícios de `inset: 0` (corrigindo o gradiente do Hero Banner que não renderizava no Chrome 53) e todos os `gap:` inline restantes em `#view-player`, `#view-vod`, `#view-series`, `#view-detail`, `#view-settings` e `#view-account`.
+  - Adicionados fallbacks explícitos para `padding` e `font-size` antes de `max()`/`clamp()`.
+- **Player completo (TV ao Vivo, Filmes e Séries) ([public/app/index.html](public/app/index.html))**:
+  - Barra de progresso (`#seekRow`) separada acima dos botões (`margin-bottom: 14px`) sem sobreposição.
+  - Botão **`Play/Pause`** (`#btnPlayPause`) movido para **1º lugar** e focado automaticamente ao abrir o player.
+  - Corrigida causa raiz que travava a navegação D-Pad no primeiro botão (`-10s`): `handleTvKeydown` agora navega com `LEFT`/`RIGHT`/`UP`/`DOWN` entre **todos** os botões e seletores do HUD quando visível (mantendo `REWIND`/`FFWD` para `-10s`/`+10s`), e `stepLiveChannel` corrigido para `window._filteredChannels`.
+  - **Qualidade e Tráfego (Mbps) ampliados** (`hud-pill-lg`: `17px`, `padding: 8px 16px`; `live-metrics-pill`: `15px`) para leitura nítida à distância na Smart TV.
+- **Ícones SVG universais em toda a interface ([public/app/index.html](public/app/index.html))**: substituídos todos os emojis ausentes no Chrome 53 da LG webOS (`Séries Recentes`, `Filmes Recentes`, `TV ao Vivo`, `Filmes`, `Séries`, `Esportes`, `Configurações`, `Minha Conta` e todos os botões do Player) por SVGs inline.
+- **Texto de fallback em `GET /` ([src/main.rs](src/main.rs))**: removida menção desnecessária a "Gestão administrativa", mantendo apenas o fluxo MAC → Painel Unificado.
+
+### 📊 Métricas de Código
+- **Total**: **6.380 linhas** de código em **27 arquivos-fonte** (`21` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+
 ## [8.2.0] - 19/12/2026
 
 ### Adicionado
