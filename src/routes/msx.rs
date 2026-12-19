@@ -188,7 +188,7 @@ pub async fn get_home_json(
             "Navegador": detected.browser_engine,
             "Modelo": model,
             "IP": aptabase::extract_client_ip(&headers),
-            "Versão App": "8.1.0 (80100)"
+            "Versão App": crate::config::app_version_label()
         }),
     );
 
@@ -245,7 +245,7 @@ pub async fn get_live_json(
             "Navegador": detected.browser_engine,
             "Modelo": model,
             "IP": aptabase::extract_client_ip(&headers),
-            "Versão App": "8.1.0 (80100)"
+            "Versão App": crate::config::app_version_label()
         }),
     );
 
@@ -301,7 +301,7 @@ pub async fn get_vod_json(
             "Navegador": detected.browser_engine,
             "Modelo": model,
             "IP": aptabase::extract_client_ip(&headers),
-            "Versão App": "8.1.0 (80100)"
+            "Versão App": crate::config::app_version_label()
         }),
     );
 
@@ -394,7 +394,7 @@ pub async fn get_account_json(
             "Navegador": detected.browser_engine,
             "Modelo": model,
             "IP": aptabase::extract_client_ip(&headers),
-            "Versão App": "8.1.0 (80100)"
+            "Versão App": crate::config::app_version_label()
         }),
     );
 
@@ -532,7 +532,7 @@ pub async fn get_app_bootstrap(
         "mac": mac_address,
         "base_url": base,
         "painel_url": state.config.painel_url,
-        "version": "8.1.0",
+        "version": crate::config::APP_VERSION,
         "authenticated": auth.authenticated,
         "account": account,
         "live_categories": live_cats,

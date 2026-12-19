@@ -1,5 +1,17 @@
 use std::env;
 
+/// Versão única do aplicativo lida em tempo de compilação a partir do arquivo raiz `VERSION` via `build.rs`.
+pub const APP_VERSION: &str = env!("APP_VERSION");
+pub const APP_VERSION_CODE_STR: &str = env!("APP_VERSION_CODE");
+
+pub fn app_version_code() -> u32 {
+    APP_VERSION_CODE_STR.parse::<u32>().unwrap_or(80200)
+}
+
+pub fn app_version_label() -> String {
+    format!("{APP_VERSION} ({APP_VERSION_CODE_STR})")
+}
+
 /// Configuração de runtime do servidor.
 /// Credenciais IPTV (DNS principal/backup, usuário e senha) são obtidas dinamicamente via Painel Unificado (`/api/v2/auth`).
 /// A chave do Aptabase é embutida diretamente no código-fonte.

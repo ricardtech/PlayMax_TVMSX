@@ -78,7 +78,7 @@ pub async fn stream_proxy(
         .as_deref()
         .map(|v| format!("{} {}", detected.os_family, v))
         .unwrap_or_else(|| detected.os_family.clone());
-    let iptv_ua = format!("{prefix}/8.1.0 (MSX; {os_label}; {model})");
+    let iptv_ua = format!("{prefix}/{} (MSX; {os_label}; {model})", crate::config::APP_VERSION);
     let range_hdr = req_headers.get(header::RANGE).and_then(|v| v.to_str().ok());
 
     for (idx, candidate) in candidates.iter().take(max_attempts).enumerate() {
@@ -181,7 +181,7 @@ pub async fn stream_proxy(
             "Mídia": q.title,
             "Tentativas": candidates.len(),
             "IP": client_ip,
-            "Versão App": "8.1.0 (80100)"
+            "Versão App": crate::config::app_version_label()
         }),
     );
     (

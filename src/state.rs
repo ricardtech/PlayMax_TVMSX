@@ -40,7 +40,7 @@ impl AppState {
         let http = Client::builder()
             .connect_timeout(Duration::from_millis(config.stream_connect_timeout_ms.max(12_000)))
             .pool_max_idle_per_host(64)
-            .user_agent("PlayMax-TVMSX/8.1.0")
+            .user_agent(format!("PlayMax-TVMSX/{}", crate::config::APP_VERSION))
             .build()
             .expect("Falha ao inicializar reqwest Client");
 

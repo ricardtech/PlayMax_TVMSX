@@ -89,7 +89,7 @@ pub async fn report_device(
         .map(|a| a.primary_dns.clone())
         .filter(|s| !s.trim().is_empty());
 
-    let app_ver = payload.app_version.as_deref().unwrap_or("8.1.0");
+    let app_ver = payload.app_version.as_deref().unwrap_or(crate::config::APP_VERSION);
     let client_ip = aptabase::extract_client_ip(&headers);
     let mut props = json!({
         "Código do Dispositivo": device_id,
@@ -103,7 +103,7 @@ pub async fn report_device(
         "Pacote": "top.ricardtv.msx",
         "Conexão": payload.connection_type.as_deref().unwrap_or("Web / Smart TV"),
         "IP": client_ip,
-        "Versão App": format!("{app_ver} (80100)")
+        "Versão App": format!("{app_ver} ({})", crate::config::APP_VERSION_CODE_STR)
     });
     if let Some(u) = &resolved_user {
         props["Usuário"] = json!(u);
@@ -189,7 +189,7 @@ pub async fn report_error(
         "Mídia": payload.channel_or_title,
         "URL": payload.stream_url,
         "IP": client_ip,
-        "Versão App": "8.1.0 (80100)"
+        "Versão App": crate::config::app_version_label()
     });
     if let Some(auth) = &auth_session {
         if !auth.username.trim().is_empty() {

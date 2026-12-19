@@ -42,8 +42,8 @@ pub async fn authenticate_device(
         "client_ip": client_ip,
         "ip": client_ip,
         "app_name": "PlayMax TVMSX",
-        "app_version": "8.1.0",
-        "version_code": 80100
+        "app_version": crate::config::APP_VERSION,
+        "version_code": crate::config::app_version_code()
     });
 
     let mut req = http

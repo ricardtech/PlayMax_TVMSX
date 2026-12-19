@@ -45,6 +45,7 @@ async fn main() {
     let app = Router::new()
         .route("/", get(root_handler))
         .route("/robots.txt", get(robots_handler))
+        .route("/version.json", get(version_handler))
         // MSX JSON endpoints (suporta /start.json e /msx/start.json)
         .route("/start.json", get(routes::msx::get_start_json))
         .route("/msx/start.json", get(routes::msx::get_start_json))
@@ -107,6 +108,14 @@ async fn main() {
         .expect("Erro no servidor HTTP");
 }
 
+async fn version_handler() -> Json<serde_json::Value> {
+    Json(serde_json::json!({
+        "name": "PlayMax TVMSX",
+        "version": crate::config::APP_VERSION,
+        "versionCode": crate::config::app_version_code()
+    }))
+}
+
 async fn robots_handler() -> impl IntoResponse {
     (
         [(axum::http::header::CONTENT_TYPE, "text/plain; charset=utf-8")],
@@ -120,12 +129,13 @@ async fn root_handler(State(state): State<Arc<AppState>>, headers: HeaderMap) ->
         .and_then(|v| v.to_str().ok())
         .unwrap_or("");
     if accept.contains("text/html") {
-        return Html(
+        let ver = crate::config::APP_VERSION;
+        return Html(format!(
             r#"<!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="UTF-8"><title>PlayMax TVMSX</title>
-<style>body{background:#090d16;color:#f8fafc;font-family:system-ui,sans-serif;padding:40px;max-width:720px;margin:auto}
-a{color:#38bdf8;text-decoration:none}li{margin:10px 0}code{background:#1e293b;padding:2px 8px;border-radius:6px}</style></head>
-<body><img src="/assets/logo.png" alt="PlayMax TV" style="height:54px;margin-bottom:16px"><h1>PlayMax TVMSX (Rust/Axum v8.1.0)</h1><p>Servidor ativo. Links de teste:</p><ul>
+<style>body{{background:#090d16;color:#f8fafc;font-family:system-ui,sans-serif;padding:40px;max-width:720px;margin:auto}}
+a{{color:#38bdf8;text-decoration:none}}li{{margin:10px 0}}code{{background:#1e293b;padding:2px 8px;border-radius:6px}}</style></head>
+<body><img src="/assets/logo.png" alt="PlayMax TV" style="height:54px;margin-bottom:16px"><h1>PlayMax TVMSX (Rust/Axum v{ver})</h1><p>Servidor ativo. Links de teste:</p><ul>
 <li><a href="/app/index.html"><strong>Abrir Interface Smart TV (WebApp)</strong></a></li>
 <li><a href="/start.json">/start.json</a> (Entrada Media Station X)</li>
 <li><a href="/msx/home.json">/msx/home.json</a> (Home / MAC do aparelho)</li>
@@ -133,8 +143,9 @@ a{color:#38bdf8;text-decoration:none}li{margin:10px 0}code{background:#1e293b;pa
 <li><a href="/plugins/speedtest.html">/plugins/speedtest.html</a> (Teste de Velocidade HTML5)</li>
 <li><a href="/plugins/player.html">/plugins/player.html</a> (Player HTML5 hls.js)</li>
 <li><a href="/api/traffic">/api/traffic</a> (Métricas em tempo real)</li>
-</ul><p>Gestão administrativa: integrada ao <code>painel.ricardtv.top</code>.</p></body></html>"#,
-        )
+<li><a href="/version.json">/version.json</a> (Versão unificada)</li>
+</ul><p>Gestão administrativa: integrada ao <code>painel.ricardtv.top</code>.</p></body></html>"#
+        ))
         .into_response();
     }
 

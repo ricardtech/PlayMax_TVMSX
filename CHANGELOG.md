@@ -2,6 +2,19 @@
 
 Todas as mudanças notáveis do projeto **PlayMax TVMSX** serão documentadas neste arquivo.
 
+## [8.2.0] - 19/12/2026
+
+### Adicionado
+- **Fonte única de versão ([VERSION](VERSION), [build.rs](build.rs), [src/config.rs](src/config.rs), `GET /version.json`)**: basta alterar o número em `VERSION` para atualizar automaticamente todo o backend Rust (`APP_VERSION` / `APP_VERSION_CODE`), rotas MSX, `User-Agent`, Aptabase, Painel Unificado, `GET /version.json` e o frontend HTML (`index.html` e `interaction.html`) — zero versões hardcoded espalhadas no código.
+
+### Corrigido
+- **Espaçamento zero na Smart TV LG webOS — causa raiz `flex gap` ([public/app/index.html](public/app/index.html))**: LG webOS (Chromium 68/79) não suporta a propriedade CSS `gap` em containers Flexbox, deixando ícones colados ao texto no menu lateral, pôsteres de `Filmes Recentes` / `Séries Recentes` colados, colunas da `TV ao Vivo` coladas e botão `← Voltar` sem respiro. Removidos **100% dos `flex gap`** e substituídos por `margin` universal compatível com qualquer Smart TV, PC ou celular.
+- **Visual dark cinema padrão GRS Play + remoção de barra horizontal branca ([public/app/index.html](public/app/index.html))**: paleta obsidian escura (`#060911`), botão primário branco limpo no Hero Banner, ocultação das scrollbars horizontais brancas feias nos carrosséis (`.strip-row`) e ajuste automático de tela cheia (`100% × 100vh`) com margens equilibradas para qualquer Smart TV, monitor ou celular.
+- **Foco inicial ao abrir `TV ao Vivo` ([public/app/index.html](public/app/index.html))**: `focusFirstInView` agora foca diretamente o **último canal assistido** em `#liveList` (pronto para 1× OK = prévia no mini-player e 2× OK = tela cheia) em vez de cair no botão `← Voltar`. Também foca diretamente os pôsteres em `Filmes`/`Séries` e `▶ ASSISTIR`/Episódio 1 em `Detalhes`.
+
+### 📊 Métricas de Código
+- **Total**: **6.300 linhas** de código em **27 arquivos-fonte** (`21` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+
 ## [8.1.0] - 19/12/2026
 
 ### Corrigido

@@ -1,4 +1,4 @@
-# Documentação Técnica Completa — PlayMax TVMSX (`v8.1.0`)
+# Documentação Técnica Completa — PlayMax TVMSX (`v8.2.0`)
 
 > **Coração Técnico Oficial do Projeto**: este documento concentra toda a arquitetura, esqueleto completo de arquivos, módulos, rotas, serviços, variáveis de ambiente, regras anti-bot, player, proporções Smart TV, controle remoto universal, causas raiz históricas e métricas do **PlayMax TVMSX**, permitindo diagnosticar e corrigir qualquer ponto em minutos sem vasculhar o código-fonte.
 
@@ -31,7 +31,9 @@ O **PlayMax TVMSX** é o servidor oficial **Media Station X (MSX)** do ecossiste
 
 ```text
 PlayMax_TVMSX/
-├── Cargo.toml                     (26 linhas)   — Manifesto Rust (versão 8.0.8) e dependências
+├── VERSION                         (1 linha)    — Fonte única de versão (lida por build.rs)
+├── build.rs                       (20 linhas)   — Injeta APP_VERSION e APP_VERSION_CODE em tempo de compilação
+├── Cargo.toml                     (26 linhas)   — Manifesto Rust e dependências
 ├── Cargo.lock                                   — Lockfile de dependências Cargo
 ├── Dockerfile                                   — Build multi-stage (rust:alpine -> alpine:3.21)
 ├── docker-compose.yml             (23 linhas)   — Compose com variáveis ${VAR} e porta interna 3080
@@ -144,6 +146,7 @@ PlayMax_TVMSX/
 | Método | Rota | Handler | Descrição |
 | :--- | :--- | :--- | :--- |
 | `GET` | `/robots.txt` | `robots_handler` | `User-agent: *\nDisallow: /` para impedir indexação por crawlers. |
+| `GET` | `/version.json` | `version_handler` | Retorna `version` e `versionCode` unificados a partir do arquivo `VERSION`. |
 | `GET` | `/` | `root_handler` | HTML com links de teste ou `start.json` para clientes MSX. |
 | `GET` | `/start.json`, `/msx/start.json` | `routes::msx::get_start_json` | Manifesto inicial MSX (`content:/msx/entry.json` + plugin `interaction.html`). |
 | `GET` | `/msx/entry.json` | `routes::msx::get_entry_json` | Redireciona para o WebApp `/app/index.html?device_id={mac}`. |
@@ -192,7 +195,17 @@ Escuta `keydown` em fase de captura (`window.addEventListener("keydown", handleT
 
 ---
 
-## 7. Registro Técnico de Correções e Causa Raiz (`v8.0.2` → `v8.1.0`)
+## 7. Registro Técnico de Correções e Causa Raiz (`v8.0.2` → `v8.2.0`)
+
+### 7.0.0.1 Versão `8.2.0` (19/12/2026)
+- **Fonte única de versão (`VERSION` + `build.rs` + `GET /version.json`)**:
+  - *Solução*: criado arquivo raiz `VERSION` lido em tempo de compilação por `build.rs` (`APP_VERSION` e `APP_VERSION_CODE` calculado automaticamente como `major*10000 + minor*100 + patch`). Todos os módulos Rust (`config.rs`, `main.rs`, `state.rs`, `aptabase.rs`, `msx_builder.rs`, `painel_client.rs`, `msx.rs`, `telemetry.rs`, `proxy.rs`) e HTML (`index.html`, `interaction.html`) consomem dinamicamente essa fonte única.
+- **Espaçamento zero na LG webOS (ícones colados, cards colados, colunas coladas, sobreposição de `← Voltar`)**:
+  - *Causa raiz*: LG webOS 5/6 usa Chromium 68/79, que **ignora completamente `gap` em Flexbox** (introduzido apenas no Chromium 84).
+  - *Arquivo alterado*: `public/app/index.html` (CSS inteiro refatorado sem `flex gap`, usando `margin` universal, paleta dark cinema padrão GRS Play e ocultação das scrollbars brancas nos carrosséis).
+- **Foco inicial na `TV ao Vivo` caindo em `← Voltar`**:
+  - *Causa raiz*: `focusFirstInView` fazia `view.querySelector(".focusable")`, acertando `← Voltar` no topo da view.
+  - *Solução*: `focusFirstInView("live")` foca diretamente `#liveList .list-item.active-cat` (último canal assistido) ou o primeiro canal da lista, pronto para 1× OK = prévia e 2× OK = tela cheia.
 
 ### 7.0.0 Versão `8.1.0` (19/12/2026)
 - **MAC cortado no celular (`Minha Conta` / `Ativação`)**:
@@ -298,12 +311,12 @@ Escuta `keydown` em fase de captura (`window.addEventListener("keydown", handleT
 
 ---
 
-## 8. Métricas de Código (`v8.1.0`)
+## 8. Métricas de Código (`v8.2.0`)
 
-- **Total**: **6.211 linhas** de código em **26 arquivos-fonte** (`20` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+- **Total**: **6.300 linhas** de código em **27 arquivos-fonte** (`21` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
 - **Distribuição por extensão**:
-  - `.rs`: 20 arquivos (**3.979 linhas**)
-  - `.html`: 4 arquivos (**2.183 linhas**)
+  - `.rs`: 21 arquivos (**4.022 linhas**)
+  - `.html`: 4 arquivos (**2.229 linhas**)
   - `.toml`: 1 arquivo (**26 linhas**)
   - `.yml`: 1 arquivo (**23 linhas**)
 
