@@ -11,7 +11,7 @@ use crate::config::AppConfig;
 use crate::services::apifut::ApiFutJogo;
 use crate::services::painel_client::PainelAuthSession;
 use crate::services::traffic::TrafficTracker;
-use crate::services::xtream::{CategoryItem, ChannelItem, SeriesItem, VodItem};
+use crate::services::xtream::{CategoryItem, ChannelItem, EpgProgramItem, SeriesItem, VodItem};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ShortLink {
@@ -32,6 +32,7 @@ pub struct AppState {
     pub vod_cache: Cache<String, (Vec<CategoryItem>, Vec<VodItem>)>,
     pub series_cache: Cache<String, (Vec<CategoryItem>, Vec<SeriesItem>)>,
     pub sports_cache: Cache<String, Vec<ApiFutJogo>>,
+    pub epg_cache: Cache<String, Vec<EpgProgramItem>>,
     pub shortlinks: RwLock<HashMap<String, ShortLink>>,
 }
 
@@ -69,6 +70,11 @@ impl AppState {
             .time_to_live(Duration::from_secs(120))
             .build();
 
+        let epg_cache = Cache::builder()
+            .max_capacity(2_000)
+            .time_to_live(Duration::from_secs(60))
+            .build();
+
         let initial_links = load_shortlinks(&config.shortener_storage_path).await;
 
         Arc::new(Self {
@@ -80,6 +86,7 @@ impl AppState {
             vod_cache,
             series_cache,
             sports_cache,
+            epg_cache,
             shortlinks: RwLock::new(initial_links),
         })
     }

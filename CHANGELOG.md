@@ -2,6 +2,31 @@
 
 Todas as mudanças notáveis do projeto **PlayMax TVMSX** serão documentadas neste arquivo.
 
+## [8.5.0] - 19/12/2026
+
+### Adicionado
+- **Faixa `Continuar Assistindo` na tela inicial ([public/app/index.html](public/app/index.html))**: exibe filmes e séries em andamento logo abaixo do banner principal com barra de progresso em gradiente azul/ciano embaixo de cada capa e indicador de onde parou (`Parou em MM:SS` / `T1 E2 • MM:SS`), sincronizado bidirecionalmente com o Painel Unificado (`/api/app/progress`).
+- **Menu lateral expandido com `Pesquisar`, `Favoritos` e `Histórico` ([public/app/index.html](public/app/index.html))**:
+  - **Pesquisa Global (`#view-search`)**: busca simultânea em Canais ao Vivo, Filmes e Séries em tempo real.
+  - **Hub de Favoritos (`#view-favorites`)**: reúne em uma única tela todos os canais, filmes e séries favoritados.
+  - **Hub de Histórico (`#view-history`)**: lista os últimos filmes, séries e canais assistidos com retomada rápida.
+- **Prévia da Programação (EPG — Agora e A Seguir) ([src/services/xtream.rs](src/services/xtream.rs), [src/routes/msx.rs](src/routes/msx.rs), [src/state.rs](src/state.rs), [src/main.rs](src/main.rs), [public/app/index.html](public/app/index.html))**: novo endpoint `GET /api/app/epg` com cache Moka de 60s e decodificação Base64 UTF-8 nativa (zero novas dependências), exibindo `Agora` e `A seguir` com horários no Mini-Player da TV ao Vivo.
+- **Troca rápida de canal em tela cheia ([public/app/index.html](public/app/index.html))**: suporte a `CH+`/`CH-`, setas `Cima`/`Baixo` (quando HUD oculto) e botões `Canal Anterior` / `Próximo Canal` no player, com aviso central OSD (`#playerCenterOsd`) exibindo o nome do canal sem sair da tela cheia.
+- **Redesign do Player Moderno 100% Chrome 53 / LG webOS safe ([public/app/index.html](public/app/index.html))**: degradês cinematográficos, barra de progresso gradiente com tempo restante (`-MM:SS`), botões em pílulas translúcidas, botão dinâmico `Pausar`/`Reproduzir` e feedback visual central (`Pausado`, `Reproduzindo`, `-10s`, `+10s`).
+
+### Alterado
+- **Interface 100% em Português (PT-BR) ([public/app/index.html](public/app/index.html))**: traduzidos todos os termos em inglês (`Play/Pause` → `Pausar`/`Reproduzir`, `Legenda: Off` → `Legenda: Desativada`, `AUTO` → `Automático`, `Auto-Failover Ativo` → `Troca Automática Ativa`, `Ativada (Auto-Failover)` → `Ativada (Troca Automática)`).
+- **Remoção do botão `RESTAURAR MAC` ([public/app/index.html](public/app/index.html))**: removido da tela de ativação para que o cliente final nunca veja opção de alterar o MAC do aparelho.
+
+### Corrigido
+- **Botão `CONTINUAR` em Filmes e Séries ([public/app/index.html](public/app/index.html))**:
+  - Ao voltar do player em um Filme, `#detailPlayBtn` atualiza imediatamente para **`CONTINUAR (MM:SS)`** acompanhado do botão **`RECOMEÇAR`**.
+  - Em Séries, exibido o botão **`CONTINUAR T{temp} · E{ep} (MM:SS)`** (ou `ASSISTIR T1 · E1` se não iniciada) para retomar diretamente do ponto exato onde parou.
+- **Estado visual do botão Favorito ([public/app/index.html](public/app/index.html))**: criada classe `.btn-fav-active` e função `syncFavoriteButtonsUI()`, destacando o botão em **amarelo/dourado (`#facc15`)** com estrela preenchida e texto `Favoritado` em Detalhes, Player e Mini-Player ao clicar e ao abrir qualquer mídia.
+
+### 📊 Métricas de Código
+- **Total**: **7.324 linhas** de código em **27 arquivos-fonte** (`21` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+
 ## [8.4.0] - 19/12/2026
 
 ### Adicionado

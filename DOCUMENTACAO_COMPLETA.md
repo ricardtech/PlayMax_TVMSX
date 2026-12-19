@@ -1,4 +1,4 @@
-# Documentação Técnica Completa — PlayMax TVMSX (`v8.4.0`)
+# Documentação Técnica Completa — PlayMax TVMSX (`v8.5.0`)
 
 > **Coração Técnico Oficial do Projeto**: este documento concentra toda a arquitetura, esqueleto completo de arquivos, módulos, rotas, serviços, variáveis de ambiente, regras anti-bot, player, proporções Smart TV, controle remoto universal, causas raiz históricas e métricas do **PlayMax TVMSX**, permitindo diagnosticar e corrigir qualquer ponto em minutos sem vasculhar o código-fonte.
 
@@ -151,7 +151,8 @@ PlayMax_TVMSX/
 | `GET` | `/start.json`, `/msx/start.json` | `routes::msx::get_start_json` | Manifesto inicial MSX (`content:/msx/entry.json` + plugin `interaction.html`). |
 | `GET` | `/msx/entry.json` | `routes::msx::get_entry_json` | Redireciona para o WebApp `/app/index.html?device_id={mac}`. |
 | `GET` | `/msx/menu.json`, `home.json`, `live.json`, `vod.json`, `series.json`, `sports.json`, `account.json` | `routes::msx::*` | Endpoints JSON nativos MSX (protegidos por `resolve_auth` + anti-bot). |
-| `GET` | `/api/app/bootstrap` | `routes::msx::get_app_bootstrap` | Carrega conta, Live, VOD, Séries e Esportes em paralelo (`version: "8.0.8"`). Suporta `?refresh=1`. |
+| `GET` | `/api/app/bootstrap` | `routes::msx::get_app_bootstrap` | Carrega conta, Live, VOD, Séries e Esportes em paralelo (`APP_VERSION`). Suporta `?refresh=1`. |
+| `GET` | `/api/app/epg` | `routes::msx::get_channel_epg` | Retorna a programação atual e próxima (`Agora` / `A seguir`) de um canal via Xtream `get_short_epg` com cache Moka de 60s. |
 | `GET` | `/api/app/vod-info`, `/api/app/series-info` | `routes::msx::*` | Detalhes de filmes, temporadas e episódios. |
 | `GET`/`POST`/`DELETE` | `/api/app/favorites`, `/api/app/progress` | `routes::msx::proxy_painel_sync` | Sincronização de favoritos e progresso com o Painel Unificado. |
 | `GET` | `/proxy/stream` | `routes::proxy::stream_proxy` | Proxy HLS/TS com reescrita `.m3u8`, `Range`, failover multi-DNS, SSRF guard e `Origin: https://pmtv.top`. |
@@ -195,7 +196,23 @@ Escuta `keydown` em fase de captura (`window.addEventListener("keydown", handleT
 
 ---
 
-## 7. Registro Técnico de Correções e Causa Raiz (`v8.0.2` → `v8.4.0`)
+## 7. Registro Técnico de Correções e Causa Raiz (`v8.0.2` → `v8.5.0`)
+
+### 7.0.0.4 Versão `8.5.0` (19/12/2026)
+- **Remoção do botão `RESTAURAR MAC` ([public/app/index.html](public/app/index.html))**:
+  - *Solução*: removido da tela `#view-activation` e excluída a função `promptRestoreMac()`, garantindo que o cliente final nunca veja opção de alterar o MAC.
+- **Interface 100% em Português (PT-BR) ([public/app/index.html](public/app/index.html))**:
+  - *Solução*: eliminados todos os textos em inglês (`Play/Pause` → `Pausar`/`Reproduzir`, `Legenda: Off` → `Legenda: Desativada`, `AUTO` → `Automático`, `Auto-Failover Ativo` → `Troca Automática Ativa`, `Ativada (Auto-Failover)` → `Ativada (Troca Automática)`).
+- **Botão `CONTINUAR` em Filmes e Séries ([public/app/index.html](public/app/index.html))**:
+  - *Causa raiz*: `openVodPlayer` fixava o texto `ASSISTIR` e `closeMainPlayer` não atualizava os botões de `#view-detail`; em Séries, `openSeriesDetail` ocultava `#detailPlayBtn`.
+  - *Solução*: criada `refreshDetailActionButtons()` (invocada ao abrir detalhes e ao sair do player) exibindo `CONTINUAR (MM:SS)` + `RECOMEÇAR` em Filmes e `CONTINUAR T{s} · E{n} (MM:SS)` + `RECOMEÇAR` (ou `ASSISTIR T1 · E1`) em Séries.
+- **Estado visual do botão Favorito ([public/app/index.html](public/app/index.html))**:
+  - *Causa raiz*: `toggleFavoriteCurrent()` persistia o estado sem atualizar a aparência dos botões.
+  - *Solução*: adicionada classe `.btn-fav-active` (amarelo/dourado `#facc15` + estrela preenchida `Favoritado`) sincronizada via `syncFavoriteButtonsUI()` em `#detailFavBtn`, `#playerFavBtn` e `#liveFavBtn`.
+- **Player Moderno, Troca Rápida de Canal, Continuar Assistindo, Hubs e EPG ([src/services/xtream.rs](src/services/xtream.rs), [src/routes/msx.rs](src/routes/msx.rs), [src/state.rs](src/state.rs), [src/main.rs](src/main.rs), [public/app/index.html](public/app/index.html))**:
+  - Novo endpoint `GET /api/app/epg` (`fetch_short_epg` com decodificação Base64 UTF-8 nativa sem novas crates + `epg_cache` Moka 60s) exibindo `Agora` e `A seguir` em `#liveEpgBox`.
+  - Redesign cinematográfico do player (Chrome 53 safe): trilha gradiente `#seekFill`, tempo restante (`-MM:SS`), botões pílulas, botão dinâmico `Pausar`/`Reproduzir`, OSD central `#playerCenterOsd`, botões `#btnPrevCh`/`#btnNextCh` e zapping via `CH+`/`CH-` e `UP`/`DOWN` em tela cheia.
+  - Faixa `#homeContinueWrap` (`Continuar Assistindo`) na Home sincronizada com `/api/app/progress`, além das novas views `#view-search` (busca global), `#view-favorites` e `#view-history` no menu lateral.
 
 ### 7.0.0.3 Versão `8.4.0` (19/12/2026)
 - **MAC mudando ao trocar Wi-Fi/4G ou rotacionar IP**:
@@ -331,13 +348,13 @@ Escuta `keydown` em fase de captura (`window.addEventListener("keydown", handleT
 
 ---
 
-## 8. Métricas de Código (`v8.4.0`)
+## 8. Métricas de Código (`v8.5.0`)
 
-- **Total**: **6.487 linhas** de código em **27 arquivos-fonte** (`21` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+- **Total**: **7.324 linhas** de código em **27 arquivos-fonte** (`21` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
 - **Distribuição por extensão**:
-  - `.rs`: 21 arquivos (**4.022 linhas**)
-  - `.html`: 4 arquivos (**2.416 linhas**)
-  - `.toml`: 1 arquivo (**26 linhas**)
+  - `.rs`: 21 arquivos (**4.187 linhas**)
+  - `.html`: 4 arquivos (**3.087 linhas**)
+  - `.toml`: 1 arquivo (**27 linhas**)
   - `.yml`: 1 arquivo (**23 linhas**)
 
 ---

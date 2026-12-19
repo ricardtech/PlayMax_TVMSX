@@ -635,6 +635,114 @@ pub async fn fetch_series_info(
     })
 }
 
+/// Item simplificado de programação (EPG) retornado para o Mini-Player da TV ao Vivo.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct EpgProgramItem {
+    pub title: String,
+    pub description: String,
+    pub start_time: String,
+    pub end_time: String,
+}
+
+/// Busca os próximos programas (EPG curto — Agora e A Seguir) de um canal na Xtream API.
+pub async fn fetch_short_epg(
+    http: &Client,
+    auth: &PainelAuthSession,
+    stream_id: &str,
+) -> Vec<EpgProgramItem> {
+    if !auth.authenticated || stream_id.trim().is_empty() {
+        return vec![];
+    }
+    let url = format!(
+        "{}/player_api.php?username={}&password={}&action=get_short_epg&stream_id={}&limit=4",
+        auth.primary_dns,
+        urlencoding::encode(&auth.username),
+        urlencoding::encode(&auth.password),
+        urlencoding::encode(stream_id.trim())
+    );
+    let resp = match http.get(&url).send().await {
+        Ok(r) => r,
+        Err(_) => return vec![],
+    };
+    let v: serde_json::Value = match resp.json().await {
+        Ok(val) => val,
+        Err(_) => return vec![],
+    };
+    let Some(arr) = v.get("epg_listings").and_then(|x| x.as_array()) else {
+        return vec![];
+    };
+    arr.iter()
+        .take(4)
+        .filter_map(|item| {
+            let raw_title = item.get("title").and_then(|x| x.as_str()).unwrap_or("").trim();
+            if raw_title.is_empty() {
+                return None;
+            }
+            let title = decode_base64_utf8(raw_title);
+            let raw_desc = item.get("description").and_then(|x| x.as_str()).unwrap_or("").trim();
+            let description = if raw_desc.is_empty() {
+                String::new()
+            } else {
+                decode_base64_utf8(raw_desc)
+            };
+            let start_raw = item.get("start").and_then(|x| x.as_str()).unwrap_or("");
+            let end_raw = item.get("end").and_then(|x| x.as_str()).unwrap_or("");
+            Some(EpgProgramItem {
+                title,
+                description,
+                start_time: extract_hhmm(start_raw),
+                end_time: extract_hhmm(end_raw),
+            })
+        })
+        .collect()
+}
+
+fn extract_hhmm(raw: &str) -> String {
+    let s = raw.trim();
+    if let Some(time_part) = s.split(|c| c == ' ' || c == 'T').nth(1) {
+        let hm: Vec<&str> = time_part.trim_end_matches('Z').split(':').collect();
+        if hm.len() >= 2 && hm[0].len() == 2 && hm[1].len() == 2 {
+            return format!("{}:{}", hm[0], hm[1]);
+        }
+    }
+    String::new()
+}
+
+fn decode_base64_utf8(input: &str) -> String {
+    let clean: Vec<u8> = input.bytes().filter(|b| !b.is_ascii_whitespace()).collect();
+    if clean.is_empty() || clean.len() % 4 != 0 {
+        return input.to_string();
+    }
+    let mut out = Vec::with_capacity((clean.len() / 4) * 3);
+    let val = |b: u8| -> Option<u8> {
+        match b {
+            b'A'..=b'Z' => Some(b - b'A'),
+            b'a'..=b'z' => Some(b - b'a' + 26),
+            b'0'..=b'9' => Some(b - b'0' + 52),
+            b'+' => Some(62),
+            b'/' => Some(63),
+            _ => None,
+        }
+    };
+    for chunk in clean.chunks(4) {
+        let a = match val(chunk[0]) { Some(v) => v, None => return input.to_string() };
+        let b = match val(chunk[1]) { Some(v) => v, None => return input.to_string() };
+        out.push((a << 2) | (b >> 4));
+        if chunk[2] != b'=' {
+            let c = match val(chunk[2]) { Some(v) => v, None => return input.to_string() };
+            out.push((b << 4) | (c >> 2));
+            if chunk[3] != b'=' {
+                let d = match val(chunk[3]) { Some(v) => v, None => return input.to_string() };
+                out.push((c << 6) | d);
+            }
+        }
+    }
+    match String::from_utf8(out) {
+        Ok(decoded) if !decoded.trim().is_empty() && !decoded.chars().any(|c| c.is_control() && c != '\n' && c != '\r' && c != '\t') => decoded,
+        _ => input.to_string(),
+    }
+}
+
 /// Formata datas ISO (`YYYY-MM-DD`, `YYYY-MM-DDTHH:MM`, etc.) ou timestamps para o padrão brasileiro `DD/MM/AAAA HH:MM`.
 pub fn format_br_date(raw: &str) -> String {
     let s = raw.trim();
@@ -722,5 +830,12 @@ mod tests {
         assert_eq!(grouped[0].name, "GLOBO BAHIA");
         assert_eq!(grouped[0].variants.len(), 4);
         assert_eq!(grouped[0].backup_urls.len(), 3);
+    }
+
+    #[test]
+    fn decodes_xtream_epg_base64_and_hhmm() {
+        assert_eq!(decode_base64_utf8("Sm9ybmFsIE5hY2lvbmFs"), "Jornal Nacional");
+        assert_eq!(decode_base64_utf8("Jornal Hoje"), "Jornal Hoje");
+        assert_eq!(extract_hhmm("2026-12-19 20:30:00"), "20:30");
     }
 }

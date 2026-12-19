@@ -58,6 +58,7 @@ async fn main() {
         .route("/msx/sports.json", get(routes::msx::get_sports_json))
         .route("/msx/account.json", get(routes::msx::get_account_json))
         .route("/api/app/bootstrap", get(routes::msx::get_app_bootstrap))
+        .route("/api/app/epg", get(routes::msx::get_channel_epg))
         .route("/api/app/vod-info", get(routes::msx::get_vod_info))
         .route("/api/app/series-info", get(routes::msx::get_series_info))
         .route(

@@ -462,6 +462,27 @@ pub async fn get_series_info(
     Json(serde_json::json!({ "detail": detail }))
 }
 
+/// Retorna a programação atual e próxima (EPG curto) de um canal ao vivo com cache de 60s.
+pub async fn get_channel_epg(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Query(q): Query<MsxQuery>,
+) -> Json<Value> {
+    let mac_address = mac::resolve_persistent_mac(&headers, q.device_id.as_deref());
+    let id = q.id.as_deref().unwrap_or("").trim().to_string();
+    if id.is_empty() {
+        return Json(serde_json::json!({ "items": [] }));
+    }
+    let cache_key = format!("{mac_address}:{id}");
+    if let Some(cached) = state.epg_cache.get(&cache_key).await {
+        return Json(serde_json::json!({ "items": cached }));
+    }
+    let auth = resolve_auth(&state, &headers, &mac_address).await;
+    let items = xtream::fetch_short_epg(&state.http, &auth, &id).await;
+    state.epg_cache.insert(cache_key, items.clone()).await;
+    Json(serde_json::json!({ "items": items }))
+}
+
 /// Endpoint JSON unificado para o WebApp full-screen do PlayMax TV (`/app/index.html`).
 pub async fn get_app_bootstrap(
     State(state): State<Arc<AppState>>,
