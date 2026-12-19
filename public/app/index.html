@@ -106,7 +106,13 @@
       background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
       padding: 14px 12px; display: flex; flex-direction: column; overflow-y: auto;
     }
+    .sidebar-brand {
+      display: flex; align-items: center; justify-content: flex-start;
+      padding: 4px 10px 14px 10px; border-bottom: 1px solid var(--border); margin-bottom: 8px; flex-shrink: 0;
+    }
+    .sidebar-brand img { height: 38px; object-fit: contain; }
     .home-sidebar > * + * { margin-top: 6px; }
+    body.in-home .topbar-left img { display: none; }
     .side-btn {
       padding: 11px 14px; border-radius: 10px; border: 1px solid transparent;
       background: transparent; color: #cbd5e1; font-size: 14px; font-weight: 600;
@@ -373,6 +379,8 @@
       .sub-title { font-size: 17px; }
       .home-layout { flex-direction: column; }
       .home-sidebar { width: 100%; margin-right: 0; margin-bottom: 12px; flex-direction: row; overflow-x: auto; padding: 6px 10px; justify-content: flex-start; }
+      .sidebar-brand { display: none; }
+      body.in-home .topbar-left img { display: block; }
       .home-sidebar > * + * { margin-top: 0; margin-left: 6px; }
       .side-btn { padding: 8px 12px; font-size: 12px; white-space: nowrap; width: auto; }
       .side-btn svg { margin-right: 7px; }
@@ -458,8 +466,9 @@
             Este MAC é único e exclusivo deste aparelho. Informe este código ou tire uma foto da tela e envie para o <b>Suporte</b> liberar o seu acesso. Depois clique em <b>RECARREGAR</b>.
           </p>
           <div class="btn-row">
-            <button class="btn btn-primary focusable" id="btnReloadMac" onclick="bootstrap(true)">🔄 RECARREGAR</button>
-            <button class="btn focusable" onclick="openView('settings')">⚙️ CONFIGURAÇÕES</button>
+            <button class="btn btn-primary focusable" id="btnReloadMac" onclick="bootstrap(true)">RECARREGAR</button>
+            <button class="btn focusable" onclick="promptRestoreMac()">RESTAURAR MAC</button>
+            <button class="btn focusable" onclick="openView('settings')">CONFIGURAÇÕES</button>
           </div>
         </div>
       </div>
@@ -469,6 +478,7 @@
     <section id="view-home" class="view">
       <div class="home-layout">
         <aside class="home-sidebar">
+          <div class="sidebar-brand"><img src="/assets/logo.png" alt="PlayMax TV" /></div>
           <button class="side-btn active-nav focusable" onclick="goHome()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> Início</button>
           <button class="side-btn focusable" onclick="openView('live')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/></svg> TV ao Vivo</button>
           <button class="side-btn focusable" onclick="openView('vod')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.82 2H4.18A2.18 2.18 0 0 0 2 4.18v15.64A2.18 2.18 0 0 0 4.18 22h15.64A2.18 2.18 0 0 0 22 19.82V4.18A2.18 2.18 0 0 0 19.82 2z"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/></svg> Filmes</button>
@@ -727,9 +737,92 @@ var state = {
   currentMedia: null, favorites: {}, history: []
 };
 var params = new URLSearchParams(window.location.search);
+function isValidMacStr(m) {
+  return typeof m === "string" && /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(m.trim().toUpperCase());
+}
+function getCookieMac() {
+  try {
+    var parts = (document.cookie || "").split(";");
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i].trim();
+      if (p.indexOf("pm_mac=") === 0) {
+        var val = decodeURIComponent(p.slice(7)).trim().toUpperCase();
+        if (isValidMacStr(val)) return val;
+      }
+    }
+  } catch (_) {}
+  return "";
+}
+function computeHardwareMac() {
+  try {
+    var gpu = "";
+    try {
+      var c = document.createElement("canvas");
+      var gl = c.getContext("webgl") || c.getContext("experimental-webgl");
+      if (gl) {
+        var dbg = gl.getExtension("WEBGL_debug_renderer_info");
+        gpu = dbg ? (gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || "") : "";
+      }
+    } catch (_) {}
+    var tz = "";
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (_) {}
+    var seed = [
+      navigator.userAgent || "",
+      navigator.platform || "",
+      String(screen.width || 0) + "x" + String(screen.height || 0) + "x" + String(screen.colorDepth || 0),
+      String(window.devicePixelRatio || 1),
+      String(navigator.hardwareConcurrency || 0),
+      tz,
+      gpu
+    ].join("|");
+    var h1 = 0x811c9dc5, h2 = 0x01000193;
+    for (var i = 0; i < seed.length; i++) {
+      var ch = seed.charCodeAt(i);
+      h1 ^= ch; h1 = (h1 + (h1 << 1) + (h1 << 4) + (h1 << 7) + (h1 << 8) + (h1 << 24)) >>> 0;
+      h2 ^= (ch * 31); h2 = (h2 + (h2 << 1) + (h2 << 4) + (h2 << 7) + (h2 << 8) + (h2 << 24)) >>> 0;
+    }
+    var bytes = [
+      (((h1 >>> 24) & 0xFC) | 0x02),
+      (h1 >>> 16) & 0xFF,
+      (h1 >>> 8) & 0xFF,
+      h1 & 0xFF,
+      (h2 >>> 16) & 0xFF,
+      (h2 >>> 8) & 0xFF
+    ];
+    return bytes.map(function (b) { return ("0" + b.toString(16).toUpperCase()).slice(-2); }).join(":");
+  } catch (_) {
+    return "";
+  }
+}
+function persistDeviceMac(mac) {
+  if (!isValidMacStr(mac)) return;
+  var clean = mac.trim().toUpperCase();
+  deviceIdParam = clean;
+  try { localStorage.setItem("pm_device_mac", clean); } catch (_) {}
+  try { document.cookie = "pm_mac=" + encodeURIComponent(clean) + "; path=/; max-age=315360000; SameSite=Lax"; } catch (_) {}
+}
+function promptRestoreMac() {
+  var current = deviceIdParam || "";
+  var entered = window.prompt("Digite o MAC já liberado (ex.: 36:4B:5D:F5:E4:A2):", current);
+  if (!entered) return;
+  var clean = entered.trim().toUpperCase();
+  if (!isValidMacStr(clean)) {
+    showToast("MAC inválido. Use o formato XX:XX:XX:XX:XX:XX");
+    return;
+  }
+  persistDeviceMac(clean);
+  showToast("MAC restaurado: " + clean);
+  bootstrap(true);
+}
 var savedMac = "";
-try { savedMac = localStorage.getItem("pm_device_mac") || ""; } catch (_) {}
-var deviceIdParam = params.get("device_id") || savedMac || "";
+try { savedMac = (localStorage.getItem("pm_device_mac") || "").trim().toUpperCase(); } catch (_) {}
+if (!isValidMacStr(savedMac)) savedMac = "";
+var cookieMac = getCookieMac();
+var urlMac = (params.get("device_id") || "").trim().toUpperCase();
+if (!isValidMacStr(urlMac)) urlMac = "";
+// PRIORIDADE: MAC salvo no aparelho (localStorage/cookie) NUNCA é sobrescrito por troca de IP/Wi-Fi/4G!
+var deviceIdParam = savedMac || cookieMac || computeHardwareMac() || urlMac || "";
+if (deviceIdParam) persistDeviceMac(deviceIdParam);
 
 function resetVodLimit() { state.vodLimit = 120; }
 function resetSeriesLimit() { state.seriesLimit = 120; }
@@ -880,7 +973,7 @@ function focusFirstInView(id) {
   }
 }
 
-function showView(id) {
+function showView(id, fromPopstate) {
   if (id !== "live") stopLivePreview();
   if (id === "player") {
     document.body.classList.add("in-player");
@@ -889,8 +982,16 @@ function showView(id) {
     document.body.classList.remove("in-player");
     if (window._hudTimer) clearTimeout(window._hudTimer);
   }
+  if (id === "home") document.body.classList.add("in-home");
+  else document.body.classList.remove("in-home");
+
+  var prev = document.querySelector(".view.active");
+  var prevId = prev ? prev.id.replace("view-", "") : "";
   document.querySelectorAll(".view").forEach(function (v) { v.classList.remove("active"); });
   document.getElementById("view-" + id).classList.add("active");
+  if (!fromPopstate && id !== prevId && id !== "loading") {
+    try { history.pushState({ pmView: id }, "", "#" + id); } catch (_) {}
+  }
   if (id === "live") setTimeout(resizeMiniVideoStage, 20);
   focusFirstInView(id);
 }
@@ -1427,14 +1528,14 @@ function startVodPlayback(v) {
   playStreamInElement(document.getElementById("mainVideo"), document.getElementById("mainHud"), document.getElementById("mainQualityPill"), sources, 0, v.title, false);
 }
 
-function closeDetail() {
+function closeDetail(fromPopstate) {
   var dest = state.catalogView || "home";
   if (dest === "series" && !document.querySelector("#seriesGrid .poster-card")) {
     renderSeriesView();
   } else if (dest === "vod" && !document.querySelector("#vodGrid .poster-card")) {
     renderVodView();
   }
-  showView(dest);
+  showView(dest, fromPopstate);
 }
 
 function resizeMiniVideoStage() {
@@ -1534,7 +1635,7 @@ function seekToPercent(pct) {
   });
 })();
 
-function closeMainPlayer() {
+function closeMainPlayer(fromPopstate) {
   if (state.liveRetryTimer) { clearTimeout(state.liveRetryTimer); state.liveRetryTimer = null; }
   var v = document.getElementById("mainVideo");
   savePlaybackProgress(v.currentTime, v.duration, true);
@@ -1550,7 +1651,7 @@ function closeMainPlayer() {
   if ((state.playerReturnView || "home") === "detail" && state.seriesDetail) {
     renderEpisodes();
   }
-  showView(state.playerReturnView || "home");
+  showView(state.playerReturnView || "home", fromPopstate);
 }
 
 function renderSeriesView() {
@@ -1873,11 +1974,15 @@ function stepLiveChannel(delta) {
   playChannel(nextIdx, false);
 }
 
-function handleBackNavigation() {
+function handleBackNavigation(fromPopstate) {
   var active = document.querySelector(".view.active");
-  if (active && active.id === "view-player") { closeMainPlayer(); return true; }
-  if (active && active.id === "view-detail") { closeDetail(); return true; }
-  if (active && active.id !== "view-home" && active.id !== "view-activation" && active.id !== "view-loading") { goHome(); return true; }
+  if (active && active.id === "view-player") { closeMainPlayer(fromPopstate); return true; }
+  if (active && active.id === "view-detail") { closeDetail(fromPopstate); return true; }
+  if (active && active.id !== "view-home" && active.id !== "view-activation" && active.id !== "view-loading") {
+    if (state.data && state.data.authenticated) showView("home", fromPopstate);
+    else showView("activation", fromPopstate);
+    return true;
+  }
   return false;
 }
 
@@ -1958,8 +2063,10 @@ try {
   history.pushState({ pm: 2 }, "", location.href);
 } catch (_) {}
 window.addEventListener("popstate", function () {
-  handleBackNavigation();
-  try { history.pushState({ pm: 2 }, "", location.href); } catch (_) {}
+  var handled = handleBackNavigation(true);
+  if (!handled) {
+    try { history.pushState({ pmView: "home" }, "", "#home"); } catch (_) {}
+  }
 });
 window.addEventListener("load", function () { try { window.focus(); } catch (_) {} });
 

@@ -1,4 +1,4 @@
-# Documentação Técnica Completa — PlayMax TVMSX (`v8.3.0`)
+# Documentação Técnica Completa — PlayMax TVMSX (`v8.4.0`)
 
 > **Coração Técnico Oficial do Projeto**: este documento concentra toda a arquitetura, esqueleto completo de arquivos, módulos, rotas, serviços, variáveis de ambiente, regras anti-bot, player, proporções Smart TV, controle remoto universal, causas raiz históricas e métricas do **PlayMax TVMSX**, permitindo diagnosticar e corrigir qualquer ponto em minutos sem vasculhar o código-fonte.
 
@@ -195,7 +195,17 @@ Escuta `keydown` em fase de captura (`window.addEventListener("keydown", handleT
 
 ---
 
-## 7. Registro Técnico de Correções e Causa Raiz (`v8.0.2` → `v8.3.0`)
+## 7. Registro Técnico de Correções e Causa Raiz (`v8.0.2` → `v8.4.0`)
+
+### 7.0.0.3 Versão `8.4.0` (19/12/2026)
+- **MAC mudando ao trocar Wi-Fi/4G ou rotacionar IP**:
+  - *Causa raiz*: `index.html` lia `params.get("device_id") || savedMac`, fazendo com que um `?device_id=` gerado pelo servidor com o novo IP sobrescrevesse o MAC já salvo em `localStorage` e cookie `pm_mac`.
+  - *Solução*: prioridade invertida para `savedMac → cookieMac → computeHardwareMac() → urlMac` (onde `computeHardwareMac` usa apenas sinais estáveis do hardware — UA, tela, CPU cores, timezone e WebGL GPU — **sem IP**), além do botão **`RESTAURAR MAC`** (`promptRestoreMac`) na tela de ativação.
+- **Botão Voltar no celular Android fechando o app**:
+  - *Causa raiz*: `history.pushState` executado só no carregamento (sem gesto do usuário) era ignorado pela proteção de histórico do Android Chrome/WebView.
+  - *Solução*: `showView(id, fromPopstate)` empilha `#<view>` dentro do toque do usuário e `popstate` chama `handleBackNavigation(true)` retornando à tela anterior sem fechar o app.
+- **Logo integrada à sidebar escura na Home (layout referência)**:
+  - *Solução*: adicionada `.sidebar-brand` com `/assets/logo.png` no topo da `.home-sidebar` em TV/PC (`body.in-home` oculta a logo duplicada da topbar, mantendo MAC/Vencimento/Versão no topo direito).
 
 ### 7.0.0.2 Versão `8.3.0` (19/12/2026)
 - **Compatibilidade total Chrome 53 / LG webOS (`Chrome/53.0.2785.34`)**:
@@ -321,12 +331,12 @@ Escuta `keydown` em fase de captura (`window.addEventListener("keydown", handleT
 
 ---
 
-## 8. Métricas de Código (`v8.3.0`)
+## 8. Métricas de Código (`v8.4.0`)
 
-- **Total**: **6.380 linhas** de código em **27 arquivos-fonte** (`21` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+- **Total**: **6.487 linhas** de código em **27 arquivos-fonte** (`21` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
 - **Distribuição por extensão**:
   - `.rs`: 21 arquivos (**4.022 linhas**)
-  - `.html`: 4 arquivos (**2.309 linhas**)
+  - `.html`: 4 arquivos (**2.416 linhas**)
   - `.toml`: 1 arquivo (**26 linhas**)
   - `.yml`: 1 arquivo (**23 linhas**)
 

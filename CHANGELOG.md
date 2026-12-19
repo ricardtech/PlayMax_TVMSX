@@ -2,6 +2,20 @@
 
 Todas as mudanças notáveis do projeto **PlayMax TVMSX** serão documentadas neste arquivo.
 
+## [8.4.0] - 19/12/2026
+
+### Adicionado
+- **Botão `RESTAURAR MAC` na tela de ativação ([public/app/index.html](public/app/index.html))**: permite restaurar instantaneamente um MAC já liberado (ex.: `36:4B:5D:F5:E4:A2`) no `localStorage` e cookie `pm_mac`.
+- **Fingerprint determinístico de hardware sem IP (`computeHardwareMac`) ([public/app/index.html](public/app/index.html))**: combina `User-Agent`, `platform`, resolução de tela, `colorDepth`, `devicePixelRatio`, `hardwareConcurrency`, fuso horário e GPU WebGL (sem IP volátil), mantendo o mesmo MAC mesmo após reinstalação do MSX ou troca de Wi-Fi ↔ 4G/5G.
+
+### Corrigido
+- **Troca indevida de MAC ao mudar de rede/IP ([public/app/index.html](public/app/index.html))**: causa raiz — `index.html` priorizava `params.get("device_id")` (gerado no servidor com o novo IP) antes do `localStorage`, sobrescrevendo o MAC salvo no aparelho. Ordem corrigida para `localStorage (pm_device_mac) → cookie (pm_mac) → computeHardwareMac() → ?device_id=`.
+- **Botão Voltar no celular Android fechando o aplicativo ([public/app/index.html](public/app/index.html))**: causa raiz — `history.pushState` executado apenas na carga inicial sem gesto do usuário era ignorado pela proteção de histórico do Android Chrome/WebView. Agora `showView(id, fromPopstate)` empilha `#<view>` dentro do toque do usuário e `popstate` retorna à tela anterior (Player → Detalhes → Catálogo → Home) sem fechar o app.
+- **Layout da Home alinhado à referência circulada ([public/app/index.html](public/app/index.html))**: logotipo PlayMax integrado ao topo da sidebar escura (`.sidebar-brand`) na TV/PC, liberando espaço vertical para o Hero Banner cinematográfico e mantendo MAC/Vencimento/Versão no canto superior direito.
+
+### 📊 Métricas de Código
+- **Total**: **6.487 linhas** de código em **27 arquivos-fonte** (`21` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+
 ## [8.3.0] - 19/12/2026
 
 ### Adicionado
