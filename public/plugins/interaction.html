@@ -14,7 +14,7 @@
         device_id: (info && info.id) ? info.id : "unknown-tv",
         platform: (info && info.platform) ? info.platform : "",
         user_agent: (info && info.userAgent) ? info.userAgent : navigator.userAgent,
-        app_version: (info && info.application && info.application.version) ? info.application.version : "8.0.9",
+        app_version: (info && info.application && info.application.version) ? info.application.version : "8.1.0",
         event: "device_boot"
       };
       fetch("/api/telemetry/device", {

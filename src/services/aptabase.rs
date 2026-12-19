@@ -1,7 +1,35 @@
+use axum::http::HeaderMap;
 use jiff::Timestamp;
 use reqwest::Client;
 use serde_json::{json, Value};
 use tracing::{debug, warn};
+
+/// Extrai o IP real do cliente (IPv4 ou IPv6) enviado pela Cloudflare ou proxy reverso.
+pub fn extract_client_ip(headers: &HeaderMap) -> String {
+    headers
+        .get("cf-connecting-ip")
+        .or_else(|| headers.get("x-real-ip"))
+        .or_else(|| headers.get("x-forwarded-for"))
+        .and_then(|v| v.to_str().ok())
+        .and_then(|s| s.split(',').next())
+        .map(str::trim)
+        .filter(|s| !s.is_empty() && *s != "0.0.0.0")
+        .unwrap_or("")
+        .to_string()
+}
+
+fn pick_client_ip(props: &Value) -> Option<String> {
+    ["IP", "ip", "client_ip", "IPv4", "IPv6"]
+        .iter()
+        .find_map(|k| {
+            props
+                .get(*k)
+                .and_then(|v| v.as_str())
+                .map(str::trim)
+                .filter(|s| !s.is_empty() && *s != "0.0.0.0")
+                .map(str::to_string)
+        })
+}
 
 /// Chave e endpoint oficiais do Aptabase (Ricard Tech Telemetry) embutidos no código-fonte.
 pub const APTABASE_APP_KEY: &str = "A-SH-3993755009";
@@ -29,6 +57,7 @@ pub fn track_event_async(
             .and_then(|v| v.as_str())
             .unwrap_or("Smart TV");
 
+        let client_ip = pick_client_ip(&props);
         let payload = json!({
             "timestamp": Timestamp::now().to_string(),
             "sessionId": session_id,
@@ -38,20 +67,23 @@ pub fn track_event_async(
                 "osName": os_name,
                 "osVersion": os_version,
                 "locale": "pt-BR",
-                "appVersion": "8.0.9",
-                "appBuildNumber": "80009",
-                "sdkVersion": "playmax-tvmsx-rust@8.0.9",
+                "appVersion": "8.1.0",
+                "appBuildNumber": "80100",
+                "sdkVersion": "playmax-tvmsx-rust@8.1.0",
                 "deviceModel": device_model
             },
             "props": props
         });
 
-        match http
+        let mut req = http
             .post(&url)
-            .header("App-Key", APTABASE_APP_KEY)
-            .json(&payload)
-            .send()
-            .await
+            .header("App-Key", APTABASE_APP_KEY);
+        if let Some(ip) = client_ip.as_deref() {
+            req = req
+                .header("X-Forwarded-For", ip)
+                .header("X-Real-IP", ip);
+        }
+        match req.json(&payload).send().await
         {
             Ok(resp) if resp.status().is_success() => {
                 debug!("Evento Aptabase enviado: {event_name}");
@@ -79,6 +111,7 @@ pub fn track_error_async(
 ) {
     tokio::spawn(async move {
         let url = format!("{APTABASE_ENDPOINT}/api/v0/error");
+        let client_ip = pick_client_ip(&metadata);
         let payload = json!({
             "timestamp": Timestamp::now().to_string(),
             "sessionId": session_id,
@@ -86,9 +119,9 @@ pub fn track_error_async(
             "osName": os_name,
             "osVersion": os_version,
             "locale": "pt-BR",
-            "appVersion": "8.0.9",
-            "appBuildNumber": "80009",
-            "sdkVersion": "playmax-tvmsx-rust@8.0.9",
+            "appVersion": "8.1.0",
+            "appBuildNumber": "80100",
+            "sdkVersion": "playmax-tvmsx-rust@8.1.0",
             "errorMessage": error_message,
             "errorType": error_type,
             "severity": "erro",
@@ -97,12 +130,15 @@ pub fn track_error_async(
             "metadata": metadata
         });
 
-        match http
+        let mut req = http
             .post(&url)
-            .header("App-Key", APTABASE_APP_KEY)
-            .json(&payload)
-            .send()
-            .await
+            .header("App-Key", APTABASE_APP_KEY);
+        if let Some(ip) = client_ip.as_deref() {
+            req = req
+                .header("X-Forwarded-For", ip)
+                .header("X-Real-IP", ip);
+        }
+        match req.json(&payload).send().await
         {
             Ok(resp) if resp.status().is_success() => {
                 debug!("Erro enviado ao Aptabase: {error_type}");

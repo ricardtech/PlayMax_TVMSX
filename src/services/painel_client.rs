@@ -42,8 +42,8 @@ pub async fn authenticate_device(
         "client_ip": client_ip,
         "ip": client_ip,
         "app_name": "PlayMax TVMSX",
-        "app_version": "8.0.9",
-        "version_code": 80009
+        "app_version": "8.1.0",
+        "version_code": 80100
     });
 
     let mut req = http

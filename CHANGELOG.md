@@ -2,6 +2,17 @@
 
 Todas as mudanças notáveis do projeto **PlayMax TVMSX** serão documentadas neste arquivo.
 
+## [8.1.0] - 19/12/2026
+
+### Corrigido
+- **MAC cortado no celular na tela `Minha Conta` / `Ativação` ([public/app/index.html](public/app/index.html))**: reduzido `.mac-hero` no mobile de `26px` com `letter-spacing: 3px` para `clamp(18px, 5.4vw, 22px)` com `letter-spacing: 1px` e `word-break: break-all`, além de `.activation-card { padding: 22px 16px; }`, garantindo exibição integral do MAC (`XX:XX:XX:XX:XX:XX`) em qualquer celular.
+- **Cliques nos cards de `Filmes Recentes` na `Home` não abriam o filme ([public/app/index.html](public/app/index.html))**: a `Home` invocava `openVodDetail(i)`, função inexistente (`ReferenceError`), enquanto o catálogo usava `openVodPlayer(i)`. Criado alias `openVodDetail(idx) -> openVodPlayer(idx)` e ajustado `openVodPlayer` para preservar `state.catalogView` (`view-home` vs `view-vod`) ao voltar.
+- **Aptabase exibindo IP do servidor (`82.38.28.209`) em vez do IP real do cliente IPv4/IPv6 ([src/services/aptabase.rs](src/services/aptabase.rs), [src/routes/msx.rs](src/routes/msx.rs), [src/routes/telemetry.rs](src/routes/telemetry.rs), [src/routes/proxy.rs](src/routes/proxy.rs))**: adicionados `extract_client_ip(headers)` e `pick_client_ip(props)`. Todas as chamadas `track_event_async` / `track_error_async` agora incluem `"IP": client_ip` e enviam `X-Forwarded-For` + `X-Real-IP` (IPv4 ou IPv6) sem `CF-Connecting-IP` manual (evitando erro Cloudflare `1000`).
+- **Versão residual em erro de telemetria ([src/routes/telemetry.rs](src/routes/telemetry.rs))**: corrigida string residual `"8.0.7 (80009)"` para `"8.1.0 (80100)"` e sincronizada versão **`8.1.0` (`80100`)** em todo o projeto (seguindo regra semântica sem `.10`).
+
+### 📊 Métricas de Código
+- **Total**: **6.211 linhas** de código em **26 arquivos-fonte** (`20` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+
 ## [8.0.9] - 19/12/2026
 
 ### Alterado

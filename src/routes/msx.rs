@@ -187,7 +187,8 @@ pub async fn get_home_json(
             "Tipo de Aparelho": detected.device_type,
             "Navegador": detected.browser_engine,
             "Modelo": model,
-            "Versão App": "8.0.9 (80009)"
+            "IP": aptabase::extract_client_ip(&headers),
+            "Versão App": "8.1.0 (80100)"
         }),
     );
 
@@ -243,7 +244,8 @@ pub async fn get_live_json(
             "Tipo de Aparelho": detected.device_type,
             "Navegador": detected.browser_engine,
             "Modelo": model,
-            "Versão App": "8.0.9 (80009)"
+            "IP": aptabase::extract_client_ip(&headers),
+            "Versão App": "8.1.0 (80100)"
         }),
     );
 
@@ -298,7 +300,8 @@ pub async fn get_vod_json(
             "Tipo de Aparelho": detected.device_type,
             "Navegador": detected.browser_engine,
             "Modelo": model,
-            "Versão App": "8.0.9 (80009)"
+            "IP": aptabase::extract_client_ip(&headers),
+            "Versão App": "8.1.0 (80100)"
         }),
     );
 
@@ -390,7 +393,8 @@ pub async fn get_account_json(
             "Tipo de Aparelho": detected.device_type,
             "Navegador": detected.browser_engine,
             "Modelo": model,
-            "Versão App": "8.0.9 (80009)"
+            "IP": aptabase::extract_client_ip(&headers),
+            "Versão App": "8.1.0 (80100)"
         }),
     );
 
@@ -528,7 +532,7 @@ pub async fn get_app_bootstrap(
         "mac": mac_address,
         "base_url": base,
         "painel_url": state.config.painel_url,
-        "version": "8.0.9",
+        "version": "8.1.0",
         "authenticated": auth.authenticated,
         "account": account,
         "live_categories": live_cats,

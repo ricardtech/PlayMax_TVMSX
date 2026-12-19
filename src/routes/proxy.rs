@@ -78,7 +78,7 @@ pub async fn stream_proxy(
         .as_deref()
         .map(|v| format!("{} {}", detected.os_family, v))
         .unwrap_or_else(|| detected.os_family.clone());
-    let iptv_ua = format!("{prefix}/8.0.9 (MSX; {os_label}; {model})");
+    let iptv_ua = format!("{prefix}/8.1.0 (MSX; {os_label}; {model})");
     let range_hdr = req_headers.get(header::RANGE).and_then(|v| v.to_str().ok());
 
     for (idx, candidate) in candidates.iter().take(max_attempts).enumerate() {
@@ -166,6 +166,7 @@ pub async fn stream_proxy(
 
     state.traffic.inc_failover();
     let detected = crate::services::device_detector::detect_device(None, raw_ua);
+    let client_ip = crate::services::aptabase::extract_client_ip(&req_headers);
     crate::services::aptabase::track_error_async(
         state.http.clone(),
         device_tag.to_string(),
@@ -179,7 +180,8 @@ pub async fn stream_proxy(
             "Marca": detected.brand,
             "Mídia": q.title,
             "Tentativas": candidates.len(),
-            "Versão App": "8.0.9 (80009)"
+            "IP": client_ip,
+            "Versão App": "8.1.0 (80100)"
         }),
     );
     (

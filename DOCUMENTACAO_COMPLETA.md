@@ -1,4 +1,4 @@
-# Documentação Técnica Completa — PlayMax TVMSX (`v8.0.9`)
+# Documentação Técnica Completa — PlayMax TVMSX (`v8.1.0`)
 
 > **Coração Técnico Oficial do Projeto**: este documento concentra toda a arquitetura, esqueleto completo de arquivos, módulos, rotas, serviços, variáveis de ambiente, regras anti-bot, player, proporções Smart TV, controle remoto universal, causas raiz históricas e métricas do **PlayMax TVMSX**, permitindo diagnosticar e corrigir qualquer ponto em minutos sem vasculhar o código-fonte.
 
@@ -192,7 +192,20 @@ Escuta `keydown` em fase de captura (`window.addEventListener("keydown", handleT
 
 ---
 
-## 7. Registro Técnico de Correções e Causa Raiz (`v8.0.2` → `v8.0.9`)
+## 7. Registro Técnico de Correções e Causa Raiz (`v8.0.2` → `v8.1.0`)
+
+### 7.0.0 Versão `8.1.0` (19/12/2026)
+- **MAC cortado no celular (`Minha Conta` / `Ativação`)**:
+  - *Causa raiz*: `.mac-hero` com `font-size: 26px; letter-spacing: 3px;` ultrapassava a largura interna do card em telas estreitas.
+  - *Arquivo alterado*: `public/app/index.html` (`.activation-card` e `.mac-hero` no breakpoint mobile).
+  - *Solução*: `font-size: clamp(18px, 5.4vw, 22px); letter-spacing: 1px; word-break: break-all;` e `padding: 22px 16px`.
+- **Cards de `Filmes Recentes` na `Home` não abriam ao clicar**:
+  - *Causa raiz*: `renderHomeView()` chamava `openVodDetail(i)`, função inexistente (`ReferenceError`), enquanto o catálogo usava `openVodPlayer(i)`. Além disso, `openVodPlayer` sobrescrevia `state.catalogView = "vod"`.
+  - *Arquivo alterado*: `public/app/index.html` (`openVodDetail` alias para `openVodPlayer` + preservação de `view-home`/`view-vod`).
+- **Aptabase exibindo IP do servidor (`82.38.28.209`) em vez do IP real do cliente (IPv4/IPv6)**:
+  - *Causa raiz*: `track_event_async` e `track_error_async` em `src/services/aptabase.rs` disparavam `POST` de saída pelo SRV01BR sem encaminhar os headers `X-Forwarded-For` / `X-Real-IP` do cliente.
+  - *Arquivos alterados*: `src/services/aptabase.rs` (`extract_client_ip`, `pick_client_ip`, headers `X-Forwarded-For`/`X-Real-IP`), `src/routes/msx.rs`, `src/routes/telemetry.rs` (corrigida também string residual `"8.0.7"`), `src/routes/proxy.rs`.
+- **Versionamento semântico (`8.1.0` / `80100`)**: após `8.0.9`, incrementado o *minor* (proibido `.10`).
 
 ### 7.0 Versão `8.0.9` (19/12/2026)
 - **Migração dos 5 majors Rust (zero CVEs / zero advisories)**:
@@ -285,12 +298,12 @@ Escuta `keydown` em fase de captura (`window.addEventListener("keydown", handleT
 
 ---
 
-## 8. Métricas de Código (`v8.0.9`)
+## 8. Métricas de Código (`v8.1.0`)
 
-- **Total**: **6.158 linhas** de código em **26 arquivos-fonte** (`20` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+- **Total**: **6.211 linhas** de código em **26 arquivos-fonte** (`20` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
 - **Distribuição por extensão**:
-  - `.rs`: 20 arquivos (**3.933 linhas**)
-  - `.html`: 4 arquivos (**2.176 linhas**)
+  - `.rs`: 20 arquivos (**3.979 linhas**)
+  - `.html`: 4 arquivos (**2.183 linhas**)
   - `.toml`: 1 arquivo (**26 linhas**)
   - `.yml`: 1 arquivo (**23 linhas**)
 

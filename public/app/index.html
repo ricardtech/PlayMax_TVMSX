@@ -361,7 +361,8 @@
       .player-hud-bottom .btn, .player-hud-bottom select { padding: 6px 8px; font-size: 11px; }
       .setting-row { flex-direction: column; align-items: stretch; gap: 8px; }
       .setting-row select { width: 100%; }
-      .mac-hero { font-size: 26px; }
+      .activation-card { padding: 22px 16px; }
+      .mac-hero { font-size: clamp(18px, 5.4vw, 22px); letter-spacing: 1px; word-break: break-all; line-height: 1.2; }
     }
   </style>
 </head>
@@ -374,7 +375,7 @@
       </div>
       <div class="topbar-right">
         <div class="mac-line">MAC do aparelho: <b id="hdrMac">--:--:--:--:--:--</b></div>
-        <div class="meta-line" id="hdrMeta">Vencimento: -- • Versão 8.0.9</div>
+        <div class="meta-line" id="hdrMeta">Vencimento: -- • Versão 8.1.0</div>
       </div>
     </header>
 
@@ -882,7 +883,7 @@ function reportEvent(evName, channelName, extra) {
   var body = {
     device_id: mac,
     user_agent: navigator.userAgent,
-    app_version: "8.0.9",
+    app_version: "8.1.0",
     event: evName,
     current_channel: channelName || null,
     username: (state.data && state.data.account && state.data.account.username) ? state.data.account.username : null,
@@ -1282,9 +1283,15 @@ function renderVodGrid() {
   document.getElementById("vodGrid").innerHTML = html || '<div style="color:var(--muted);padding:16px">Nenhum filme encontrado.</div>';
 }
 
+function openVodDetail(idx) {
+  return openVodPlayer(idx);
+}
+
 async function openVodPlayer(idx) {
   var v = (window._filteredVods || [])[idx]; if (!v) return;
-  state.catalogView = "vod";
+  var curActive = document.querySelector(".view.active");
+  if (curActive && curActive.id === "view-home") state.catalogView = "home";
+  else if (curActive && curActive.id === "view-vod") state.catalogView = "vod";
   state.currentMedia = { type: "vod", id: v.id, title: v.title };
   state.currentSeriesEpisodes = null;
   document.getElementById("detailHeaderTitle").textContent = "🎬 Filme";
