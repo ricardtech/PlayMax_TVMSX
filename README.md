@@ -1,6 +1,6 @@
 # PlayMax TVMSX
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-9.0.1-e11d48?style=flat-square)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-9.0.2-e11d48?style=flat-square)
 ![Rust](https://img.shields.io/badge/Rust-Axum%20%2B%20Tokio-orange?style=flat-square)
 ![MSX](https://img.shields.io/badge/Media%20Station%20X-Smart%20TVs%20%26%20Mobile-blue?style=flat-square)
 
@@ -8,7 +8,7 @@ Portal e backend oficial **Media Station X (MSX)** do ecossistema **PlayMax TV**
 
 ## Recursos Principais
 
-- **WebApp Full-Screen TV, PC & Mobile (`9.0.1`)**: **Abertura instantânea (`< 1s`)** com Bootstrap Ultra-Leve (~35 KB), cache SWR (4h RAM + revalidação em background), snapshot local da Home e endpoints lazy (`/api/app/catalog/{live|vod|series|sports}`), **Tema Preto Puro Cinema** (`#050505`/`#0a0a0a`/`#121212`), 100% em Português (PT-BR) e 100% compatível com **Chrome 53 / LG webOS**, **detector de intermitência + downgrade automático de qualidade (`4K → FHD → HD → SD`)** por travamentos (`3x/20s`), watchdog de buffer (`5,5s`) e velocidade insuficiente (Mbps), proxy inteligente sem `Origin` para VOD/Séries, navegação D-Pad direta `Categoria → Lista`, faixa **Continuar Assistindo**, **Pesquisar** global, **Favoritos**, **Histórico**, **Player Moderno** e **EPG (Agora e A Seguir)**.
+- **WebApp Full-Screen TV, PC & Mobile (`9.0.2`)**: **Abertura instantânea (`< 1s`)** com Bootstrap Ultra-Leve (~35 KB), cache SWR (4h RAM + revalidação em background), snapshot local da Home e endpoints lazy (`/api/app/catalog/{live|vod|series|sports}`), **Tema Preto Puro Cinema** (`#050505`/`#0a0a0a`/`#121212`), 100% em Português (PT-BR) e 100% compatível com **Chrome 53 / LG webOS**, **detector de intermitência + downgrade automático de qualidade (`4K → FHD → HD → SD`)** por travamentos (`3x/20s`), watchdog de buffer (`5,5s`) e velocidade insuficiente (Mbps), proxy inteligente sem `Origin` para VOD/Séries, navegação D-Pad direta `Categoria → Lista`, faixa **Continuar Assistindo**, **Pesquisar** global, **Favoritos**, **Histórico**, **Player Moderno** e **EPG (Agora e A Seguir)**.
 - **Autenticação por MAC Persistente + Painel Unificado**: Liberação remota via `painel.ricardtv.top/api/v2/auth`, sincronização de **Favoritos** e **Histórico** (`profile_id`) compatível com o **PlayMax_v7**, sem expor DNS ou credenciais ao cliente.
 - **TV ao Vivo Inteligente**: Agrupamento de canais duplicados, seleção automática do último canal assistido no topo da lista, auto-failover transparente e escolha de formato (`HLS .m3u8` / `MPEG-TS .ts`).
 - **Player HTML5 Customizado (`hls.js`)**: HUD com qualidade em tempo real, Mbps, seleção de áudio/legenda/velocidade, `-10s`/`+10s` e próximo episódio em séries.

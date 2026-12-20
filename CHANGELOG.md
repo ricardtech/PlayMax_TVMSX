@@ -2,6 +2,16 @@
 
 Todas as mudanças notáveis do projeto **PlayMax TVMSX** serão documentadas neste arquivo.
 
+## [9.0.2] - 20/12/2026
+
+### Corrigido
+- **Autenticação de MACs já liberados em Navegadores Desktop ([src/routes/msx.rs](src/routes/msx.rs))**:
+  - *Causa raiz*: `is_bot_or_desktop_browser()` bloqueava navegadores desktop *antes* de consultar `/api/v2/auth` no Painel Unificado, impedindo o login até de dispositivos desktop cujo MAC já havia sido liberado manualmente no Painel.
+  - *Solução*: refinado para `is_automated_bot(ua)` — bloqueia imediatamente robôs, crawlers, scanners e ferramentas CLI no gateway, permitindo que navegadores desktop reais consultem o Painel Unificado (onde MACs já liberados autenticam na hora e MACs não cadastrados continuam bloqueados pelo `client_guard` sem gerar falsos `Aguardando Ativação`).
+
+### 📊 Métricas de Código
+- **Total**: **8.046 linhas** de código em **27 arquivos-fonte** (`21` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+
 ## [9.0.1] - 19/12/2026
 
 ### Alterado

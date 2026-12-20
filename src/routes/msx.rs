@@ -193,11 +193,10 @@ pub fn resolve_base_url(headers: &HeaderMap, cfg: &AppConfig) -> String {
     cfg.public_msx_url.clone()
 }
 
-fn is_bot_or_desktop_browser(user_agent: &str, device_type: &str) -> bool {
-    let dt = device_type.trim().to_ascii_lowercase();
-    if dt.contains("desktop / browser") || dt == "browser" || dt == "web" {
-        return true;
-    }
+/// Bloqueia robôs, crawlers, scanners e ferramentas CLI antes de consultar o Painel Unificado.
+/// Navegadores desktop legítimos chegam ao Painel Unificado: se o MAC já estiver autorizado lá,
+/// o acesso é liberado; se não estiver, o `client_guard` do Painel bloqueia o auto-registro `pending`.
+fn is_automated_bot(user_agent: &str) -> bool {
     let ua = user_agent.trim().to_ascii_lowercase();
     if ua.len() < 5 {
         return true;
@@ -229,11 +228,11 @@ async fn resolve_auth(
         .unwrap_or("");
     let detected = device_detector::detect_device(None, ua);
 
-    // Impede que crawlers e navegadores genéricos de computador registrem MACs falsos no painel.
-    if is_bot_or_desktop_browser(ua, &detected.device_type) {
+    // Impede que crawlers/robôs/CLI consultem ou poluam o Painel Unificado.
+    if is_automated_bot(ua) {
         return painel_client::fallback_unauthenticated(
             mac_address,
-            "Acesso automático bloqueado para navegadores de desktop e robôs. Abra pela Smart TV.",
+            "Acesso automático bloqueado para robôs e crawlers.",
         );
     }
 
@@ -761,29 +760,22 @@ pub async fn get_catalog_sports(
 
 #[cfg(test)]
 mod tests {
-    use super::is_bot_or_desktop_browser;
+    use super::is_automated_bot;
 
     #[test]
-    fn allows_smart_tvs_and_blocks_bots_and_desktop() {
-        assert!(!is_bot_or_desktop_browser(
+    fn allows_smart_tvs_and_desktop_while_blocking_bots() {
+        assert!(!is_automated_bot(
             "Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 WebAppManager",
-            "Smart TV"
         ));
-        assert!(!is_bot_or_desktop_browser(
+        assert!(!is_automated_bot(
             "Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.5) AppleWebKit/537.36 QN55Q60A",
-            "Smart TV"
         ));
-        assert!(!is_bot_or_desktop_browser(
-            "Mozilla/5.0 (Linux; VIDAA/6.0; Hisense) AppleWebKit/537.36",
-            "Smart TV"
-        ));
-        assert!(is_bot_or_desktop_browser(
-            "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
-            "Desktop / Browser"
-        ));
-        assert!(is_bot_or_desktop_browser(
+        assert!(!is_automated_bot(
             "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36",
-            "Desktop / Browser"
         ));
+        assert!(is_automated_bot(
+            "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+        ));
+        assert!(is_automated_bot("curl/8.5.0"));
     }
 }
