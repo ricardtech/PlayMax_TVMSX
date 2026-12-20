@@ -1,4 +1,4 @@
-# Documentação Técnica Completa — PlayMax TVMSX (`v9.0.0`)
+# Documentação Técnica Completa — PlayMax TVMSX (`v9.0.1`)
 
 > **Coração Técnico Oficial do Projeto**: este documento concentra toda a arquitetura, esqueleto completo de arquivos, módulos, rotas, serviços, variáveis de ambiente, regras anti-bot, player, proporções Smart TV, controle remoto universal, causas raiz históricas e métricas do **PlayMax TVMSX**, permitindo diagnosticar e corrigir qualquer ponto em minutos sem vasculhar o código-fonte.
 
@@ -408,7 +408,7 @@ Escuta `keydown` em fase de captura (`window.addEventListener("keydown", handleT
   - `src/routes/msx.rs` + `src/main.rs`: chave de cache compartilhada `catalog_cache_key(auth)` (`primary_dns|username`), fetchers SWR (`get_live_swr`, `get_vod_swr`, `get_series_swr`, `get_sports_swr`), `/api/app/bootstrap` ultra-leve (~35 KB com top 24 Filmes + top 24 Séries e warm-up assíncrono de Live/Sports; `?full=1` legado preservado) e 4 novas rotas lazy (`/api/app/catalog/live`, `/api/app/catalog/vod`, `/api/app/catalog/series`, `/api/app/catalog/sports`).
   - `src/config.rs` + `src/services/painel_client.rs` + `src/routes/msx.rs`: suporte opcional a `PAINEL_INTERNAL_URL` (rede interna `dokploy-network`, timeout 3s) com fallback automático para `PAINEL_URL`.
   - `public/app/index.html`: snapshot leve da Home em `localStorage` (`pm_home_snapshot_v1`), `ensureCatalog(kind)`, `scheduleBackgroundPrefetch()` escalonado (`250ms`→`1100ms`→`2200ms`→`3400ms`) e carregamento sob demanda transparente em `openView()`.
-  - `Dockerfile`: adicionado `-q` no pré-build de cache (`fn main() {}`) eliminando os 8 avisos falsos de `cargo::unused_dependencies`.
+  - `Dockerfile`: migrado para `cargo-chef` (`lukemathwalker/cargo-chef:latest-rust-1-alpine`, estágios `chef` → `planner` → `builder` → `alpine:3.25`), eliminando 100% dos 8 avisos falsos de `cargo::unused_dependencies` e mantendo o cache das crates mesmo ao alterar `VERSION` (`v9.0.1` / `90001`).
 
 ---
 

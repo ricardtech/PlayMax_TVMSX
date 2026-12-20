@@ -1,10 +1,18 @@
-FROM rust:alpine AS builder
+FROM lukemathwalker/cargo-chef:latest-rust-1-alpine AS chef
 RUN apk add --no-cache musl-dev
 WORKDIR /app
-COPY Cargo.toml Cargo.lock* VERSION build.rs ./
-RUN mkdir src && echo "fn main() {}" > src/main.rs && cargo build --release -q && rm -rf src
+
+FROM chef AS planner
+COPY Cargo.toml Cargo.lock* build.rs ./
 COPY src ./src
-RUN touch src/main.rs && cargo build --release
+RUN cargo chef prepare --recipe-path recipe.json
+
+FROM chef AS builder
+COPY --from=planner /app/recipe.json recipe.json
+RUN cargo chef cook --release --recipe-path recipe.json
+COPY Cargo.toml Cargo.lock* VERSION build.rs ./
+COPY src ./src
+RUN cargo build --release
 
 FROM alpine:3.25
 RUN apk add --no-cache ca-certificates tzdata

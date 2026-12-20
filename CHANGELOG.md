@@ -2,6 +2,16 @@
 
 Todas as mudanças notáveis do projeto **PlayMax TVMSX** serão documentadas neste arquivo.
 
+## [9.0.1] - 19/12/2026
+
+### Alterado
+- **Migração do Build Docker para `cargo-chef` ([Dockerfile](Dockerfile))**:
+  - Substituído o pré-build com `fn main() {}` vazio pelos estágios oficiais `chef` (`lukemathwalker/cargo-chef:latest-rust-1-alpine`) → `planner` (`cargo chef prepare`) → `builder` (`cargo chef cook --release`), **eliminando 100% dos 8 avisos falsos `cargo::unused_dependencies`** nos logs de build.
+  - Preserva o cache das ~220 crates compiladas mesmo quando `VERSION` ou `src/` são alterados, reduzindo drasticamente o tempo de build em deploys no `SRV01BR`.
+
+### 📊 Métricas de Código
+- **Total**: **8.051 linhas** de código em **27 arquivos-fonte** (`21` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+
 ## [9.0.0] - 19/12/2026
 
 ### Adicionado
