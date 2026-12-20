@@ -1,4 +1,4 @@
-# Documentação Técnica Completa — PlayMax TVMSX (`v8.7.0`)
+# Documentação Técnica Completa — PlayMax TVMSX (`v8.8.0`)
 
 > **Coração Técnico Oficial do Projeto**: este documento concentra toda a arquitetura, esqueleto completo de arquivos, módulos, rotas, serviços, variáveis de ambiente, regras anti-bot, player, proporções Smart TV, controle remoto universal, causas raiz históricas e métricas do **PlayMax TVMSX**, permitindo diagnosticar e corrigir qualquer ponto em minutos sem vasculhar o código-fonte.
 
@@ -196,7 +196,15 @@ Escuta `keydown` em fase de captura (`window.addEventListener("keydown", handleT
 
 ---
 
-## 7. Registro Técnico de Correções e Causa Raiz (`v8.0.2` → `v8.7.0`)
+## 7. Registro Técnico de Correções e Causa Raiz (`v8.0.2` → `v8.8.0`)
+
+### 7.0.0.7 Versão `8.8.0` (19/12/2026)
+- **HTTP `403 Forbidden` em Séries e Filmes (ex.: `Chicago Fire`, `Haikyu`) ([src/routes/proxy.rs](src/routes/proxy.rs))**:
+  - *Causa raiz (diagnosticada via Dozzle + `curl`)*: ao enviar `Origin: https://pmtv.top`, o `CDNProxy_Rust` (`pw-br.ricpro.top`) reescrevia o redirect `302` para `https://pw-br.ricpro.top/...?_upstream=http%3A%2F%2Fhubby-dmca.com`, acionando bloqueio `HTTP/2 403` no Cloudflare WAF; sem `Origin` (padrão ExoPlayer Android), o `302` segue direto para o servidor de mídia retornando `HTTP 206 Partial Content (video/mp4)`.
+  - *Solução*: `stream_proxy` usa `origin_modes = [false, true]` para VOD/Séries (`/series/`, `/movie/`, `.mp4`, `.mkv`, `.avi`) e `[true, false]` para Live TV (`.m3u8`/`.ts`), com fallback automático em `403`/`404`.
+- **Foco D-Pad em `TV ao Vivo` pulando para `← Voltar` ao selecionar categoria ([public/app/index.html](public/app/index.html))**:
+  - *Causa raiz*: `selectCat()` re-renderizava `#liveCats` destruindo o elemento focado, fazendo `moveSpatialFocus("right")` cair em `all[0]` (`← Voltar`).
+  - *Solução*: `selectCat()` restaura foco na categoria `.active-cat` e `moveSpatialFocus("right")` salta diretamente de `#liveCats` → `#liveList`, `#vodCats` → `#vodGrid` e `#seriesCats` → `#seriesGrid`, evitando `.back-btn` no fallback.
 
 ### 7.0.0.6 Versão `8.7.0` (19/12/2026)
 - **Tema Preto Puro Cinema — Zero Azul em Smart TVs LG/IPS ([public/app/index.html](public/app/index.html))**:
@@ -377,12 +385,12 @@ Escuta `keydown` em fase de captura (`window.addEventListener("keydown", handleT
 
 ---
 
-## 8. Métricas de Código (`v8.7.0`)
+## 8. Métricas de Código (`v8.8.0`)
 
-- **Total**: **7.494 linhas** de código em **27 arquivos-fonte** (`21` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+- **Total**: **7.536 linhas** de código em **27 arquivos-fonte** (`21` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
 - **Distribuição por extensão**:
-  - `.rs`: 21 arquivos (**4.189 linhas**)
-  - `.html`: 4 arquivos (**3.254 linhas**)
+  - `.rs`: 21 arquivos (**4.208 linhas**)
+  - `.html`: 4 arquivos (**3.277 linhas**)
   - `.toml`: 1 arquivo (**27 linhas**)
   - `.yml`: 1 arquivo (**24 linhas**)
 

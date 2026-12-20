@@ -1572,7 +1572,14 @@ function renderLiveView() {
   }).join("");
   renderChannels();
 }
-function selectCat(id) { state.activeCat = id; state.broadcastersFilter = ""; renderLiveView(); }
+function selectCat(id) {
+  state.activeCat = id;
+  state.broadcastersFilter = "";
+  renderLiveView();
+  syncFocusables(document.getElementById("view-live"));
+  var activeCatEl = document.querySelector("#liveCats .list-item.active-cat");
+  if (activeCatEl) try { activeCatEl.focus(); } catch (_) {}
+}
 
 function renderChannels() {
   var d = state.data;
@@ -1824,7 +1831,7 @@ function playStreamInElement(video, hud, qPill, sources, idx, title, isLive) {
   video.style.display = "block";
   video.style.visibility = "visible";
   if (idx >= sources.length) {
-    hud.textContent = "Canal indisponível no momento.";
+    hud.textContent = isLive ? "Canal indisponível no momento." : "Conteúdo indisponível no momento.";
     reportError("StreamPlaybackError", "Todas as fontes falharam para " + title, "Fontes: " + sources.join(" | "), title, sources[0]);
     return;
   }
@@ -2713,8 +2720,24 @@ function moveSpatialFocus(dir) {
   if (!all.length) return;
   var cur = document.activeElement;
   if (!cur || all.indexOf(cur) === -1) {
-    all[0].focus();
+    var nonBack = all.find(function (el) { return !el.classList.contains("back-btn"); });
+    (nonBack || all[0]).focus();
     return;
+  }
+  // Navegação direta Categoria -> Lista de Canais/Filmes/Séries ao apertar Seta Direita (nunca cair no botão Voltar)
+  if (dir === "right" && cur.closest) {
+    if (cur.closest("#liveCats")) {
+      var chTarget = document.querySelector("#liveList .list-item.active-cat") || document.querySelector("#liveList .list-item");
+      if (chTarget) { chTarget.focus(); try { chTarget.scrollIntoView({ block: "nearest" }); } catch (_) {} return; }
+    }
+    if (cur.closest("#vodCats")) {
+      var vTarget = document.querySelector("#vodGrid .poster-card");
+      if (vTarget) { vTarget.focus(); try { vTarget.scrollIntoView({ block: "nearest" }); } catch (_) {} return; }
+    }
+    if (cur.closest("#seriesCats")) {
+      var sTarget = document.querySelector("#seriesGrid .poster-card");
+      if (sTarget) { sTarget.focus(); try { sTarget.scrollIntoView({ block: "nearest" }); } catch (_) {} return; }
+    }
   }
   var cr = cur.getBoundingClientRect();
   var cx = cr.left + cr.width / 2;

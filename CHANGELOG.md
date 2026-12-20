@@ -2,6 +2,19 @@
 
 Todas as mudanças notáveis do projeto **PlayMax TVMSX** serão documentadas neste arquivo.
 
+## [8.8.0] - 19/12/2026
+
+### Corrigido
+- **HTTP `403 Forbidden` em Séries e Filmes (ex.: `Chicago Fire`, `Haikyu`) ([src/routes/proxy.rs](src/routes/proxy.rs))**:
+  - *Causa raiz (comprovada via Dozzle + `curl`)*: ao enviar `Origin: https://pmtv.top`, o `CDNProxy_Rust` reescrevia o `302` para `https://pw-br.ricpro.top/...?_upstream=http%3A%2F%2Fhubby-dmca.com`, que era bloqueado pelo Cloudflare WAF com `HTTP/2 403`. Sem `Origin` (mesmo padrão do ExoPlayer no PlayMax Android), o `302` segue direto e retorna `HTTP 206 Partial Content (video/mp4)`.
+  - *Solução*: `stream_proxy` agora detecta VOD/Séries (`/series/`, `/movie/`, `.mp4`, `.mkv`, `.avi`) e tenta primeiro **sem `Origin`** (com fallback automático com `Origin`), enquanto mantém **com `Origin`** primeiro para Canais ao Vivo (`.m3u8`/`.ts`) com fallback automático sem `Origin` caso retorne `403`/`404`.
+- **Foco D-Pad em `TV ao Vivo` pulando para `← Voltar` ao selecionar categoria ([public/app/index.html](public/app/index.html))**:
+  - *Causa raiz*: `selectCat()` reconstruía `#liveCats` destruindo o elemento focado, fazendo `moveSpatialFocus("right")` cair em `all[0]` (`← Voltar`).
+  - *Solução*: preservado o foco na categoria `.active-cat` após `selectCat()`, salto direto de `#liveCats` → `#liveList`, `#vodCats` → `#vodGrid` e `#seriesCats` → `#seriesGrid` ao apertar `Seta Direita`, e proteção em `moveSpatialFocus` para nunca cair em `.back-btn` como fallback.
+
+### 📊 Métricas de Código
+- **Total**: **7.536 linhas** de código em **27 arquivos-fonte** (`21` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+
 ## [8.7.0] - 19/12/2026
 
 ### Alterado

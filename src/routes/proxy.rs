@@ -82,84 +82,103 @@ pub async fn stream_proxy(
     let range_hdr = req_headers.get(header::RANGE).and_then(|v| v.to_str().ok());
 
     for (idx, candidate) in candidates.iter().take(max_attempts).enumerate() {
-        let mut req = state
-            .http
-            .get(candidate)
-            .header(header::USER_AGENT, &iptv_ua)
-            .header(header::ORIGIN, &state.config.public_msx_url);
-        if let Some(r) = range_hdr {
-            req = req.header(header::RANGE, r);
-        }
+        let lower_cand = candidate.to_ascii_lowercase();
+        let is_vod_or_series = lower_cand.contains("/series/")
+            || lower_cand.contains("/movie/")
+            || lower_cand.ends_with(".mp4")
+            || lower_cand.ends_with(".mkv")
+            || lower_cand.ends_with(".avi");
+        // VOD/Séries: sem Origin primeiro (igual ao ExoPlayer Android — evita 403 do Cloudflare WAF em ?_upstream=http://...).
+        // Canais ao Vivo (HLS/TS): com Origin primeiro (mantém roteamento WARP no CDNProxy) com fallback sem Origin em 403.
+        let origin_modes: [bool; 2] = if is_vod_or_series { [false, true] } else { [true, false] };
 
-        match req.send().await {
-            Ok(resp) if resp.status().is_success() || resp.status() == StatusCode::PARTIAL_CONTENT => {
-                if idx > 0 {
-                    state.traffic.inc_failover();
-                    warn!(
-                        "Failover automático acionado para '{}' [MAC={device_tag}] (origem backup #{idx})",
-                        q.title.as_deref().unwrap_or("stream")
-                    );
-                }
+        for send_origin in origin_modes {
+            let mut req = state
+                .http
+                .get(candidate)
+                .header(header::USER_AGENT, &iptv_ua);
+            if send_origin {
+                req = req.header(header::ORIGIN, &state.config.public_msx_url);
+            }
+            if let Some(r) = range_hdr {
+                req = req.header(header::RANGE, r);
+            }
 
-                let status = resp.status();
-                let final_url = resp.url().clone();
-                let content_type = resp
-                    .headers()
-                    .get(header::CONTENT_TYPE)
-                    .and_then(|v| v.to_str().ok())
-                    .unwrap_or("application/octet-stream")
-                    .to_string();
-
-                let is_m3u8 = final_url.path().to_ascii_lowercase().ends_with(".m3u8")
-                    || content_type.to_ascii_lowercase().contains("mpegurl");
-
-                if is_m3u8 {
-                    if let Ok(playlist_text) = resp.text().await {
-                        let rewritten = rewrite_m3u8(&playlist_text, &final_url, device_tag);
-                        state.traffic.add_bytes(rewritten.len() as u64);
-                        let mut out_headers = HeaderMap::new();
-                        out_headers.insert(
-                            header::CONTENT_TYPE,
-                            "application/vnd.apple.mpegurl".parse().unwrap(),
+            match req.send().await {
+                Ok(resp) if resp.status().is_success() || resp.status() == StatusCode::PARTIAL_CONTENT => {
+                    if idx > 0 {
+                        state.traffic.inc_failover();
+                        warn!(
+                            "Failover automático acionado para '{}' [MAC={device_tag}] (origem backup #{idx})",
+                            q.title.as_deref().unwrap_or("stream")
                         );
-                        out_headers.insert(header::CACHE_CONTROL, "no-store".parse().unwrap());
-                        out_headers.insert("X-PlayMax-Failover-Index", idx.to_string().parse().unwrap());
-                        return (StatusCode::OK, out_headers, rewritten).into_response();
                     }
-                    continue;
-                }
 
-                let mut out_headers = HeaderMap::new();
-                if let Ok(ct) = content_type.parse() {
-                    out_headers.insert(header::CONTENT_TYPE, ct);
+                    let status = resp.status();
+                    let final_url = resp.url().clone();
+                    let content_type = resp
+                        .headers()
+                        .get(header::CONTENT_TYPE)
+                        .and_then(|v| v.to_str().ok())
+                        .unwrap_or("application/octet-stream")
+                        .to_string();
+
+                    let is_m3u8 = final_url.path().to_ascii_lowercase().ends_with(".m3u8")
+                        || content_type.to_ascii_lowercase().contains("mpegurl");
+
+                    if is_m3u8 {
+                        if let Ok(playlist_text) = resp.text().await {
+                            let rewritten = rewrite_m3u8(&playlist_text, &final_url, device_tag);
+                            state.traffic.add_bytes(rewritten.len() as u64);
+                            let mut out_headers = HeaderMap::new();
+                            out_headers.insert(
+                                header::CONTENT_TYPE,
+                                "application/vnd.apple.mpegurl".parse().unwrap(),
+                            );
+                            out_headers.insert(header::CACHE_CONTROL, "no-store".parse().unwrap());
+                            out_headers.insert("X-PlayMax-Failover-Index", idx.to_string().parse().unwrap());
+                            return (StatusCode::OK, out_headers, rewritten).into_response();
+                        }
+                        break;
+                    }
+
+                    let mut out_headers = HeaderMap::new();
+                    if let Ok(ct) = content_type.parse() {
+                        out_headers.insert(header::CONTENT_TYPE, ct);
+                    }
+                    for h_name in [header::CONTENT_LENGTH, header::CONTENT_RANGE, header::ACCEPT_RANGES] {
+                        if let Some(val) = resp.headers().get(&h_name) {
+                            out_headers.insert(h_name, val.clone());
+                        }
+                    }
+                    out_headers.insert(header::CACHE_CONTROL, "no-store".parse().unwrap());
+                    out_headers.insert("X-PlayMax-Failover-Index", idx.to_string().parse().unwrap());
+
+                    state.traffic.inc_active_stream();
+                    let guard = Arc::new(ActiveStreamGuard {
+                        state: Arc::clone(&state),
+                    });
+                    let state_for_bytes = Arc::clone(&state);
+                    let stream = resp.bytes_stream();
+                    let mapped_stream = StreamMeter {
+                        inner: stream,
+                        state: state_for_bytes,
+                        _guard: guard,
+                    };
+
+                    return (status, out_headers, Body::from_stream(mapped_stream)).into_response();
                 }
-                for h_name in [header::CONTENT_LENGTH, header::CONTENT_RANGE, header::ACCEPT_RANGES] {
-                    if let Some(val) = resp.headers().get(&h_name) {
-                        out_headers.insert(h_name, val.clone());
+                Ok(resp) => {
+                    let st = resp.status();
+                    warn!("Origem #{idx} (origin={send_origin}) retornou HTTP {st} para {candidate} (final: {})", resp.url());
+                    if st != StatusCode::FORBIDDEN && st != StatusCode::NOT_FOUND {
+                        break;
                     }
                 }
-                out_headers.insert(header::CACHE_CONTROL, "no-store".parse().unwrap());
-                out_headers.insert("X-PlayMax-Failover-Index", idx.to_string().parse().unwrap());
-
-                state.traffic.inc_active_stream();
-                let guard = Arc::new(ActiveStreamGuard {
-                    state: Arc::clone(&state),
-                });
-                let state_for_bytes = Arc::clone(&state);
-                let stream = resp.bytes_stream();
-                let mapped_stream = StreamMeter {
-                    inner: stream,
-                    state: state_for_bytes,
-                    _guard: guard,
-                };
-
-                return (status, out_headers, Body::from_stream(mapped_stream)).into_response();
-            }
-            Ok(resp) => {
-                warn!("Origem #{idx} retornou HTTP {} para {} (final: {})", resp.status(), candidate, resp.url());
-            }
-            Err(err) => {
-                warn!("Falha de conexão na origem #{idx} ({candidate}): {err}");
+                Err(err) => {
+                    warn!("Falha de conexão na origem #{idx} (origin={send_origin}) ({candidate}): {err}");
+                    break;
+                }
             }
         }
     }

@@ -1,6 +1,6 @@
 # PlayMax TVMSX
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-8.7.0-e11d48?style=flat-square)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-8.8.0-e11d48?style=flat-square)
 ![Rust](https://img.shields.io/badge/Rust-Axum%20%2B%20Tokio-orange?style=flat-square)
 ![MSX](https://img.shields.io/badge/Media%20Station%20X-Smart%20TVs%20%26%20Mobile-blue?style=flat-square)
 
@@ -8,7 +8,7 @@ Portal e backend oficial **Media Station X (MSX)** do ecossistema **PlayMax TV**
 
 ## Recursos Principais
 
-- **WebApp Full-Screen TV, PC & Mobile (`8.7.0`)**: **Tema Preto Puro Cinema** (`#050505`/`#0a0a0a`/`#121212` sem azulado em Smart TVs LG/Samsung), 100% em Português (PT-BR) e 100% compatível com **Chrome 53 / LG webOS**, faixa **Continuar Assistindo** sincronizada (com normalização ms↔seg), menu lateral com **Pesquisar** (busca global sem acento), **Favoritos** (amarelo/dourado) e **Histórico**, foco corrigido em `CONTINUAR` de Séries, **Player Moderno** com **tráfego em Mbps também em Filmes/Séries**, OSD central e **troca rápida de canal em tela cheia**, **EPG (Agora e A Seguir)** no Mini-Player (`/api/app/epg`) e busca inteligente de canais em **Esportes**.
+- **WebApp Full-Screen TV, PC & Mobile (`8.8.0`)**: **Tema Preto Puro Cinema** (`#050505`/`#0a0a0a`/`#121212`), 100% em Português (PT-BR) e 100% compatível com **Chrome 53 / LG webOS**, proxy inteligente sem `Origin` para VOD/Séries (eliminando bloqueios `403` Cloudflare WAF em `?_upstream=`), navegação D-Pad direta `Categoria → Lista`, faixa **Continuar Assistindo** sincronizada, **Pesquisar** global, **Favoritos** (amarelo/dourado), **Histórico**, **Player Moderno** com Mbps em TV/Filmes/Séries e **EPG (Agora e A Seguir)** no Mini-Player.
 - **Autenticação por MAC Persistente + Painel Unificado**: Liberação remota via `painel.ricardtv.top/api/v2/auth`, sincronização de **Favoritos** e **Histórico** (`profile_id`) compatível com o **PlayMax_v7**, sem expor DNS ou credenciais ao cliente.
 - **TV ao Vivo Inteligente**: Agrupamento de canais duplicados, seleção automática do último canal assistido no topo da lista, auto-failover transparente e escolha de formato (`HLS .m3u8` / `MPEG-TS .ts`).
 - **Player HTML5 Customizado (`hls.js`)**: HUD com qualidade em tempo real, Mbps, seleção de áudio/legenda/velocidade, `-10s`/`+10s` e próximo episódio em séries.
