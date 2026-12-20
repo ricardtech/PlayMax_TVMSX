@@ -1,6 +1,6 @@
 [package]
 name = "playmax-tvmsx"
-version = "8.8.0"
+version = "8.9.0"
 edition = "2021"
 description = "Backend e portal Media Station X (MSX) em Rust (Axum + Tokio) para Smart TVs não-Android com baixíssimo consumo de RAM"
 

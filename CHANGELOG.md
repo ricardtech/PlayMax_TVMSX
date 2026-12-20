@@ -2,6 +2,20 @@
 
 Todas as mudanças notáveis do projeto **PlayMax TVMSX** serão documentadas neste arquivo.
 
+## [8.9.0] - 19/12/2026
+
+### Adicionado
+- **Detector Inteligente de Intermitência e Downgrade Automático de Qualidade (`4K → FHD → HD → SD`) ([public/app/index.html](public/app/index.html))**:
+  - **Travamentos repetidos (`BUFFER_STALLED_ERROR` / `BUFFER_NUDGE_ON_STALL`)**: monitora uma janela móvel de 20s; ao atingir **3 travamentos em menos de 20s** (sem esperar erro fatal!), aciona automaticamente a próxima variante de qualidade inferior (`4K → FHD → HD → SD`) ou DNS backup, avisando no HUD, toast e OSD central (`Instabilidade detectada • Trocando para HD...`).
+  - **Watchdog de buffer congelado (`onwaiting`)**: se o vídeo ficar travado em buffering contínuo por mais de **5,5 segundos**, dispara automaticamente a troca de variante/qualidade.
+  - **Downgrade automático por velocidade insuficiente (`FRAG_LOADED`)**: monitora o Mbps real medido nos fragmentos HLS; se ficar abaixo do mínimo adequado para a qualidade atual (`< 12 Mbps` em `4K`, `< 4,5 Mbps` em `FHD`, `< 1,8 Mbps` em `HD`) por 3 fragmentos seguidos e houver variante inferior disponível, desce automaticamente (`Conexão lenta (X.X Mbps) • Trocando para HD...`).
+
+### Corrigido
+- **Alinhamento de contrato `/api/app/progress` com o `PlayMax_v7` ([public/app/index.html](public/app/index.html))**: episódios de séries agora enviam `stream_id = series_id` para a API do Painel Unificado, garantindo sincronização e remoção do histórico 100% compatíveis entre Smart TV (MSX) e APK Android.
+
+### 📊 Métricas de Código
+- **Total**: **7.638 linhas** de código em **27 arquivos-fonte** (`21` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+
 ## [8.8.0] - 19/12/2026
 
 ### Corrigido

@@ -1,4 +1,4 @@
-# Documentação Técnica Completa — PlayMax TVMSX (`v8.8.0`)
+# Documentação Técnica Completa — PlayMax TVMSX (`v8.9.0`)
 
 > **Coração Técnico Oficial do Projeto**: este documento concentra toda a arquitetura, esqueleto completo de arquivos, módulos, rotas, serviços, variáveis de ambiente, regras anti-bot, player, proporções Smart TV, controle remoto universal, causas raiz históricas e métricas do **PlayMax TVMSX**, permitindo diagnosticar e corrigir qualquer ponto em minutos sem vasculhar o código-fonte.
 
@@ -196,7 +196,14 @@ Escuta `keydown` em fase de captura (`window.addEventListener("keydown", handleT
 
 ---
 
-## 7. Registro Técnico de Correções e Causa Raiz (`v8.0.2` → `v8.8.0`)
+## 7. Registro Técnico de Correções e Causa Raiz (`v8.0.2` → `v8.9.0`)
+
+### 7.0.0.8 Versão `8.9.0` (19/12/2026)
+- **Detector de Intermitência e Downgrade Automático de Qualidade (`4K → FHD → HD → SD`) ([public/app/index.html](public/app/index.html))**:
+  - *Causa raiz*: o failover anterior do `hls.js` só trocava de fonte em erro fatal (`data.fatal === true`), deixando o canal travado em `FHD` mesmo com `BUFFER_STALLED_ERROR` repetidos ou velocidade insuficiente.
+  - *Solução*: `buildOrderedSources()` agora ordena variantes com metadado `{ url, quality }` via `qualityRank()` (`4K → FHD → HD → SD`); `playStreamInElement()` implementa três gatilhos proativos via `triggerSmartSwitch()` + `findNextDowngradeIndex()`: (1) 3 travamentos `BUFFER_STALLED_ERROR`/`BUFFER_NUDGE_ON_STALL` em janela móvel de 20s; (2) watchdog `onwaiting` de 5,5s contínuos; (3) velocidade `FRAG_LOADED` abaixo do mínimo da qualidade (`< 12 Mbps` em 4K, `< 4,5 Mbps` em FHD, `< 1,8 Mbps` em HD) por 3 fragmentos seguidos — com aviso imediato no HUD, toast e OSD central.
+- **Alinhamento de contrato `/api/app/progress` com `PlayMax_v7` ([public/app/index.html](public/app/index.html))**:
+  - *Solução*: `savePlaybackProgress()` envia `stream_id = series_id` para episódios de séries, mantendo 100% de compatibilidade com a remoção do histórico do APK `PlayMax_v7`.
 
 ### 7.0.0.7 Versão `8.8.0` (19/12/2026)
 - **HTTP `403 Forbidden` em Séries e Filmes (ex.: `Chicago Fire`, `Haikyu`) ([src/routes/proxy.rs](src/routes/proxy.rs))**:
@@ -385,12 +392,12 @@ Escuta `keydown` em fase de captura (`window.addEventListener("keydown", handleT
 
 ---
 
-## 8. Métricas de Código (`v8.8.0`)
+## 8. Métricas de Código (`v8.9.0`)
 
-- **Total**: **7.536 linhas** de código em **27 arquivos-fonte** (`21` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+- **Total**: **7.638 linhas** de código em **27 arquivos-fonte** (`21` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
 - **Distribuição por extensão**:
   - `.rs`: 21 arquivos (**4.208 linhas**)
-  - `.html`: 4 arquivos (**3.277 linhas**)
+  - `.html`: 4 arquivos (**3.379 linhas**)
   - `.toml`: 1 arquivo (**27 linhas**)
   - `.yml`: 1 arquivo (**24 linhas**)
 

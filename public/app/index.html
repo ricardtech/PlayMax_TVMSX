@@ -1118,7 +1118,7 @@ function savePlaybackProgress(timeSec, durSec, forceCloud) {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         profile_id: state.data.account.username,
-        stream_id: Number(m.id) || m.id,
+        stream_id: m.type === "episode" ? (Number(m.series_id) || m.series_id) : (Number(m.id) || m.id),
         series_id: m.series_id ? (Number(m.series_id) || m.series_id) : 0,
         stream_type: m.type === "episode" ? "series" : (m.type === "vod" ? "movie" : m.type),
         season_num: m.season ? (Number(m.season) || 1) : 0,
@@ -1157,7 +1157,7 @@ function stopLivePreview() {
   if (state.liveRetryTimer) { clearTimeout(state.liveRetryTimer); state.liveRetryTimer = null; }
   if (state.hls) { try { state.hls.destroy(); } catch (_) {} state.hls = null; }
   var lv = document.getElementById("liveVideo");
-  if (lv) { lv.onerror = null; lv.pause(); lv.removeAttribute("src"); lv.load(); }
+  if (lv) { stopStallWatchdog(lv); lv.onerror = null; lv.pause(); lv.removeAttribute("src"); lv.load(); }
 }
 
 function syncFocusables(root) {
@@ -1645,26 +1645,57 @@ function renderChannels() {
   if (liveListEl) liveListEl.scrollTop = 0;
 }
 
+function qualityRank(q) {
+  var u = String(q || "").toUpperCase();
+  if (u.indexOf("4K") !== -1 || u.indexOf("UHD") !== -1) return 0;
+  if (u.indexOf("FHD") !== -1 || u.indexOf("1080") !== -1) return 1;
+  if (u.indexOf("HD") !== -1 || u.indexOf("720") !== -1) return 2;
+  if (u.indexOf("SD") !== -1 || u.indexOf("480") !== -1) return 3;
+  return 2;
+}
+
 function buildOrderedSources(ch, prefs) {
   var sources = [];
+  var pushSrc = function (u, q) {
+    if (!u) return;
+    var finalUrl = prefs.format === "ts" ? u.replace(/\.m3u8$/i, ".ts") : u;
+    sources.push({ url: finalUrl, quality: q || ch.quality || "Automático" });
+  };
   if (ch.variants && ch.variants.length > 0) {
     var ordered = ch.variants.slice();
-    if (prefs.quality !== "auto") {
-      ordered.sort(function (a, b) {
-        return (a.quality === prefs.quality ? 0 : 1) - (b.quality === prefs.quality ? 0 : 1);
-      });
-    }
+    ordered.sort(function (a, b) {
+      if (prefs.quality !== "auto") {
+        var am = a.quality === prefs.quality ? 0 : 1;
+        var bm = b.quality === prefs.quality ? 0 : 1;
+        if (am !== bm) return am - bm;
+      }
+      return qualityRank(a.quality) - qualityRank(b.quality);
+    });
     ordered.forEach(function (v) {
-      sources.push(v.primary_url);
-      if (prefs.failover === "on" && v.backup_urls) sources = sources.concat(v.backup_urls);
+      pushSrc(v.primary_url, v.quality);
+      if (prefs.failover === "on" && v.backup_urls) {
+        v.backup_urls.forEach(function (bu) { pushSrc(bu, v.quality); });
+      }
     });
   } else {
-    sources.push(ch.primary_url);
-    if (prefs.failover === "on" && ch.backup_urls) sources = sources.concat(ch.backup_urls);
+    pushSrc(ch.primary_url, ch.quality);
+    if (prefs.failover === "on" && ch.backup_urls) {
+      ch.backup_urls.forEach(function (bu) { pushSrc(bu, ch.quality); });
+    }
   }
-  sources = sources.filter(Boolean);
-  if (prefs.format === "ts") sources = sources.map(function (u) { return u.replace(/\.m3u8$/i, ".ts"); });
   return sources;
+}
+
+function findNextDowngradeIndex(sources, curIdx, requireLowerQuality) {
+  var curItem = sources[curIdx];
+  var curRank = qualityRank(curItem && typeof curItem === "object" ? curItem.quality : "");
+  for (var i = curIdx + 1; i < sources.length; i++) {
+    var cand = sources[i];
+    var r = qualityRank(cand && typeof cand === "object" ? cand.quality : "");
+    if (r > curRank) return i;
+  }
+  if (requireLowerQuality) return -1;
+  return (curIdx + 1 < sources.length) ? (curIdx + 1) : -1;
 }
 
 function fetchAndRenderEpg(channelId) {
@@ -1823,8 +1854,19 @@ function startNativeTrafficMeter(hud, video, isLive) {
   window._nativeTrafficTimer = setInterval(poll, 2000);
 }
 
+function stopStallWatchdog(video) {
+  if (video && video._stallWatchTimer) {
+    clearTimeout(video._stallWatchTimer);
+    video._stallWatchTimer = null;
+  }
+  if (video) {
+    video.onwaiting = null;
+  }
+}
+
 function playStreamInElement(video, hud, qPill, sources, idx, title, isLive) {
   stopNativeTrafficMeter();
+  stopStallWatchdog(video);
   video._autoEndedFired = false;
   video._resumeApplied = false;
   video.muted = false;
@@ -1832,12 +1874,50 @@ function playStreamInElement(video, hud, qPill, sources, idx, title, isLive) {
   video.style.visibility = "visible";
   if (idx >= sources.length) {
     hud.textContent = isLive ? "Canal indisponível no momento." : "Conteúdo indisponível no momento.";
-    reportError("StreamPlaybackError", "Todas as fontes falharam para " + title, "Fontes: " + sources.join(" | "), title, sources[0]);
+    var urlsLog = sources.map(function (s) { return typeof s === "string" ? s : s.url; });
+    reportError("StreamPlaybackError", "Todas as fontes falharam para " + title, "Fontes: " + urlsLog.join(" | "), title, urlsLog[0]);
     return;
   }
-  var rawUrl = sources[idx];
+  var curEntry = sources[idx];
+  var rawUrl = typeof curEntry === "string" ? curEntry : curEntry.url;
+  var curQual = (typeof curEntry === "object" && curEntry && curEntry.quality) ? curEntry.quality : "";
+  if (curQual && qPill) qPill.textContent = curQual;
   var src = "/proxy/stream?url=" + encodeURIComponent(rawUrl) + "&title=" + encodeURIComponent(title) + "&device_id=" + encodeURIComponent(state.data.mac);
   hud.textContent = "Conectando...";
+
+  var switched = false;
+  var stallTimestamps = [];
+  var lowBwStreak = 0;
+  var triggerSmartSwitch = function (reasonPrefix, requireLower) {
+    if (switched || !isLive || getPrefs().failover !== "on") return false;
+    var nextIdx = findNextDowngradeIndex(sources, idx, !!requireLower);
+    if (nextIdx === -1) return false;
+    switched = true;
+    stopStallWatchdog(video);
+    var nextEntry = sources[nextIdx];
+    var nextQual = (typeof nextEntry === "object" && nextEntry && nextEntry.quality) ? nextEntry.quality : ("Fonte #" + (nextIdx + 1));
+    var msg = reasonPrefix + " • Trocando para " + nextQual + "...";
+    hud.textContent = msg;
+    showToast(msg);
+    if (video.id === "mainVideo") showPlayerOsd("Ajustando para " + nextQual);
+    playStreamInElement(video, hud, qPill, sources, nextIdx, title, isLive);
+    return true;
+  };
+
+  if (isLive && getPrefs().failover === "on") {
+    video.onwaiting = function () {
+      if (switched || video.paused) return;
+      if (video._stallWatchTimer) clearTimeout(video._stallWatchTimer);
+      video._stallWatchTimer = setTimeout(function () {
+        if (!switched && !video.paused && video.readyState < 3) {
+          triggerSmartSwitch("Intermitência detectada", false);
+        }
+      }, 5500);
+    };
+    video.addEventListener("playing", function onClearWait() {
+      if (video._stallWatchTimer) { clearTimeout(video._stallWatchTimer); video._stallWatchTimer = null; }
+    });
+  }
 
   var isHls = rawUrl.toLowerCase().indexOf(".m3u8") !== -1 || isLive;
   var preferNativeHls = isHls && !!(video.canPlayType && video.canPlayType("application/vnd.apple.mpegurl")) && /Web0S|webOS|NetCast|Tizen|Safari/i.test(navigator.userAgent || "") && !/Chrome/i.test(navigator.userAgent || "");
@@ -1869,15 +1949,36 @@ function playStreamInElement(video, hud, qPill, sources, idx, title, isLive) {
       video.play().catch(function () {});
     });
     h.on(Hls.Events.FRAG_LOADED, function (_, data) {
+      if (switched) return;
+      if (video._stallWatchTimer) { clearTimeout(video._stallWatchTimer); video._stallWatchTimer = null; }
       if (data && data.frag && data.frag.stats) {
         var bytes = data.frag.stats.total || 0;
         var ms = (data.frag.stats.loading.end - data.frag.stats.loading.start) || 1;
-        var mbps = ((bytes * 8) / (ms / 1000) / 1e6).toFixed(1);
-        hud.textContent = (isLive ? "AO VIVO" : "REPRODUZINDO") + " • " + mbps + " Mbps";
+        var mbpsVal = (bytes * 8) / (ms / 1000) / 1e6;
+        hud.textContent = (isLive ? "AO VIVO" : "REPRODUZINDO") + " • " + mbpsVal.toFixed(1) + " Mbps";
+        if (isLive && getPrefs().failover === "on") {
+          var qRank = qualityRank(curQual || qPill.textContent);
+          var minRequired = qRank === 0 ? 12.0 : (qRank === 1 ? 4.5 : (qRank === 2 ? 1.8 : 0));
+          if (minRequired > 0 && mbpsVal > 0.05 && mbpsVal < minRequired) {
+            lowBwStreak++;
+            if (lowBwStreak >= 3) {
+              triggerSmartSwitch("Conexão lenta (" + mbpsVal.toFixed(1) + " Mbps)", true);
+            }
+          } else {
+            lowBwStreak = 0;
+          }
+        }
       }
     });
     h.on(Hls.Events.ERROR, function (_, data) {
+      if (switched) return;
       if (isLive && !data.fatal && (data.details === Hls.ErrorDetails.BUFFER_STALLED_ERROR || data.details === Hls.ErrorDetails.BUFFER_NUDGE_ON_STALL)) {
+        var now = Date.now();
+        stallTimestamps.push(now);
+        stallTimestamps = stallTimestamps.filter(function (ts) { return now - ts <= 20000; });
+        if (stallTimestamps.length >= 3) {
+          if (triggerSmartSwitch("Instabilidade detectada", false)) return;
+        }
         if (h.liveSyncPosition && video.currentTime < h.liveSyncPosition - 8) {
           video.currentTime = h.liveSyncPosition;
         }
@@ -2271,6 +2372,7 @@ function closeMainPlayer(fromPopstate) {
   stopNativeTrafficMeter();
   if (state.liveRetryTimer) { clearTimeout(state.liveRetryTimer); state.liveRetryTimer = null; }
   var v = document.getElementById("mainVideo");
+  stopStallWatchdog(v);
   savePlaybackProgress(v.currentTime, v.duration, true);
   state.activePlaybackMeta = null;
   v.onerror = null;
