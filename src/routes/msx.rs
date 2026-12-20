@@ -9,8 +9,12 @@ use std::sync::Arc;
 
 use crate::config::AppConfig;
 use crate::services::{apifut, aptabase, device_detector, mac, msx_builder, painel_client, xtream};
+use crate::services::apifut::ApiFutJogo;
 use crate::services::painel_client::PainelAuthSession;
-use crate::state::AppState;
+use crate::services::xtream::{CategoryItem, ChannelItem, SeriesItem, VodItem};
+use crate::state::{
+    AppState, CachedEntry, LIVE_SOFT_TTL, SERIES_SOFT_TTL, SPORTS_SOFT_TTL, VOD_SOFT_TTL,
+};
 
 #[derive(Debug, Deserialize)]
 pub struct MsxQuery {
@@ -19,6 +23,145 @@ pub struct MsxQuery {
     pub broadcasters: Option<String>,
     pub id: Option<String>,
     pub refresh: Option<String>,
+    pub full: Option<String>,
+}
+
+/// Chave compartilhada de catálogo por servidor DNS + usuário Xtream (várias TVs/dispositivos da mesma conta compartilham cache).
+fn catalog_cache_key(auth: &PainelAuthSession) -> String {
+    format!(
+        "{}|{}",
+        auth.primary_dns.trim().trim_end_matches('/').to_lowercase(),
+        auth.username.trim().to_lowercase()
+    )
+}
+
+async fn get_live_swr(
+    state: &Arc<AppState>,
+    auth: &PainelAuthSession,
+) -> (Vec<CategoryItem>, Vec<ChannelItem>) {
+    let key = catalog_cache_key(auth);
+    if let Some(entry) = state.live_cache.get(&key).await {
+        if entry.is_stale(LIVE_SOFT_TTL) {
+            let lock_key = format!("live:{key}");
+            let should_spawn = {
+                let mut set = state.refreshing_keys.lock().await;
+                set.insert(lock_key.clone())
+            };
+            if should_spawn {
+                let st = Arc::clone(state);
+                let auth_c = auth.clone();
+                let key_c = key.clone();
+                tokio::spawn(async move {
+                    let fresh = xtream::fetch_live_catalog(&st.http, &auth_c).await;
+                    if !fresh.1.is_empty() {
+                        st.live_cache.insert(key_c, CachedEntry::new(fresh)).await;
+                    }
+                    st.refreshing_keys.lock().await.remove(&lock_key);
+                });
+            }
+        }
+        return entry.data;
+    }
+    let fetched = xtream::fetch_live_catalog(&state.http, auth).await;
+    if !fetched.1.is_empty() {
+        state.live_cache.insert(key, CachedEntry::new(fetched.clone())).await;
+    }
+    fetched
+}
+
+async fn get_vod_swr(
+    state: &Arc<AppState>,
+    auth: &PainelAuthSession,
+) -> (Vec<CategoryItem>, Vec<VodItem>) {
+    let key = catalog_cache_key(auth);
+    if let Some(entry) = state.vod_cache.get(&key).await {
+        if entry.is_stale(VOD_SOFT_TTL) {
+            let lock_key = format!("vod:{key}");
+            let should_spawn = {
+                let mut set = state.refreshing_keys.lock().await;
+                set.insert(lock_key.clone())
+            };
+            if should_spawn {
+                let st = Arc::clone(state);
+                let auth_c = auth.clone();
+                let key_c = key.clone();
+                tokio::spawn(async move {
+                    let fresh = xtream::fetch_vod_catalog(&st.http, &auth_c).await;
+                    if !fresh.1.is_empty() {
+                        st.vod_cache.insert(key_c, CachedEntry::new(fresh)).await;
+                    }
+                    st.refreshing_keys.lock().await.remove(&lock_key);
+                });
+            }
+        }
+        return entry.data;
+    }
+    let fetched = xtream::fetch_vod_catalog(&state.http, auth).await;
+    if !fetched.1.is_empty() {
+        state.vod_cache.insert(key, CachedEntry::new(fetched.clone())).await;
+    }
+    fetched
+}
+
+async fn get_series_swr(
+    state: &Arc<AppState>,
+    auth: &PainelAuthSession,
+) -> (Vec<CategoryItem>, Vec<SeriesItem>) {
+    let key = catalog_cache_key(auth);
+    if let Some(entry) = state.series_cache.get(&key).await {
+        if entry.is_stale(SERIES_SOFT_TTL) {
+            let lock_key = format!("series:{key}");
+            let should_spawn = {
+                let mut set = state.refreshing_keys.lock().await;
+                set.insert(lock_key.clone())
+            };
+            if should_spawn {
+                let st = Arc::clone(state);
+                let auth_c = auth.clone();
+                let key_c = key.clone();
+                tokio::spawn(async move {
+                    let fresh = xtream::fetch_series_catalog(&st.http, &auth_c).await;
+                    if !fresh.1.is_empty() {
+                        st.series_cache.insert(key_c, CachedEntry::new(fresh)).await;
+                    }
+                    st.refreshing_keys.lock().await.remove(&lock_key);
+                });
+            }
+        }
+        return entry.data;
+    }
+    let fetched = xtream::fetch_series_catalog(&state.http, auth).await;
+    if !fetched.1.is_empty() {
+        state.series_cache.insert(key, CachedEntry::new(fetched.clone())).await;
+    }
+    fetched
+}
+
+async fn get_sports_swr(state: &Arc<AppState>) -> Vec<ApiFutJogo> {
+    if let Some(entry) = state.sports_cache.get("hoje").await {
+        if entry.is_stale(SPORTS_SOFT_TTL) {
+            let lock_key = "sports:hoje".to_string();
+            let should_spawn = {
+                let mut set = state.refreshing_keys.lock().await;
+                set.insert(lock_key.clone())
+            };
+            if should_spawn {
+                let st = Arc::clone(state);
+                tokio::spawn(async move {
+                    let fresh = apifut::fetch_today_games(&st.http).await;
+                    st.sports_cache.insert("hoje".to_string(), CachedEntry::new(fresh)).await;
+                    st.refreshing_keys.lock().await.remove(&lock_key);
+                });
+            }
+        }
+        return entry.data;
+    }
+    let fetched = apifut::fetch_today_games(&state.http).await;
+    state
+        .sports_cache
+        .insert("hoje".to_string(), CachedEntry::new(fetched.clone()))
+        .await;
+    fetched
 }
 
 /// Detecta automaticamente a URL base da requisição (funciona em localhost, IP da rede LAN ou domínio Cloudflare).
@@ -196,14 +339,7 @@ pub async fn get_home_json(
     let account = xtream::account_summary_from_auth(&auth);
 
     let (_cats, vods) = if auth.authenticated {
-        match state.vod_cache.get(&mac_address).await {
-            Some(cached) => cached,
-            None => {
-                let fetched = xtream::fetch_vod_catalog(&state.http, &auth).await;
-                state.vod_cache.insert(mac_address.clone(), fetched.clone()).await;
-                fetched
-            }
-        }
+        get_vod_swr(&state, &auth).await
     } else {
         (vec![], vec![])
     };
@@ -252,14 +388,7 @@ pub async fn get_live_json(
     let auth = resolve_auth(&state, &headers, &mac_address).await;
 
     let (cats, channels) = if auth.authenticated {
-        match state.live_cache.get(&mac_address).await {
-            Some(cached) => cached,
-            None => {
-                let fetched = xtream::fetch_live_catalog(&state.http, &auth).await;
-                state.live_cache.insert(mac_address.clone(), fetched.clone()).await;
-                fetched
-            }
-        }
+        get_live_swr(&state, &auth).await
     } else {
         (vec![], vec![])
     };
@@ -308,14 +437,7 @@ pub async fn get_vod_json(
     let auth = resolve_auth(&state, &headers, &mac_address).await;
 
     let (cats, vods) = if auth.authenticated {
-        match state.vod_cache.get(&mac_address).await {
-            Some(cached) => cached,
-            None => {
-                let fetched = xtream::fetch_vod_catalog(&state.http, &auth).await;
-                state.vod_cache.insert(mac_address.clone(), fetched.clone()).await;
-                fetched
-            }
-        }
+        get_vod_swr(&state, &auth).await
     } else {
         (vec![], vec![])
     };
@@ -333,14 +455,7 @@ pub async fn get_series_json(
     let auth = resolve_auth(&state, &headers, &mac_address).await;
 
     let (cats, series) = if auth.authenticated {
-        match state.series_cache.get(&mac_address).await {
-            Some(cached) => cached,
-            None => {
-                let fetched = xtream::fetch_series_catalog(&state.http, &auth).await;
-                state.series_cache.insert(mac_address.clone(), fetched.clone()).await;
-                fetched
-            }
-        }
+        get_series_swr(&state, &auth).await
     } else {
         (vec![], vec![])
     };
@@ -356,14 +471,7 @@ pub async fn get_sports_json(
     state.traffic.inc_request();
     let mac_address = mac::resolve_persistent_mac(&headers, q.device_id.as_deref());
     let base = resolve_base_url(&headers, &state.config);
-    let games = match state.sports_cache.get("hoje").await {
-        Some(cached) => cached,
-        None => {
-            let fetched = apifut::fetch_today_games(&state.http).await;
-            state.sports_cache.insert("hoje".to_string(), fetched.clone()).await;
-            fetched
-        }
-    };
+    let games = get_sports_swr(&state).await;
     Json(msx_builder::build_sports_json(&base, &mac_address, &games))
 }
 
@@ -417,23 +525,29 @@ pub async fn proxy_painel_sync(
         "/api/v2/progress"
     };
     let query = uri.query().map(|q| format!("?{q}")).unwrap_or_default();
-    let target = format!("{}{path_suffix}{query}", state.config.painel_url);
-
-    let req = match method {
-        axum::http::Method::POST => state.http.post(&target).body(body.to_vec()),
-        axum::http::Method::DELETE => state.http.delete(&target).body(body.to_vec()),
-        _ => state.http.get(&target),
+    let mut targets: Vec<String> = Vec::with_capacity(2);
+    if let Some(internal) = state.config.painel_internal_url.as_deref() {
+        targets.push(format!("{internal}{path_suffix}{query}"));
     }
-    .header("Content-Type", "application/json");
+    targets.push(format!("{}{path_suffix}{query}", state.config.painel_url));
 
-    match req.send().await {
-        Ok(resp) => {
+    for (idx, target) in targets.iter().enumerate() {
+        let mut req = match method {
+            axum::http::Method::POST => state.http.post(target).body(body.to_vec()),
+            axum::http::Method::DELETE => state.http.delete(target).body(body.to_vec()),
+            _ => state.http.get(target),
+        }
+        .header("Content-Type", "application/json");
+        if idx == 0 && state.config.painel_internal_url.is_some() {
+            req = req.timeout(std::time::Duration::from_secs(3));
+        }
+        if let Ok(resp) = req.send().await {
             let status = resp.status();
             let text = resp.text().await.unwrap_or_else(|_| "{}".to_string());
-            (status, [(axum::http::header::CONTENT_TYPE, "application/json")], text).into_response()
+            return (status, [(axum::http::header::CONTENT_TYPE, "application/json")], text).into_response();
         }
-        Err(_) => (axum::http::StatusCode::OK, Json(serde_json::json!({ "items": [] }))).into_response(),
     }
+    (axum::http::StatusCode::OK, Json(serde_json::json!({ "items": [] }))).into_response()
 }
 
 /// Retorna detalhes completos (sinopse, gênero, duração, nota) de um filme.
@@ -493,79 +607,156 @@ pub async fn get_app_bootstrap(
     let mac_address = mac::resolve_persistent_mac(&headers, q.device_id.as_deref());
     let base = resolve_base_url(&headers, &state.config);
     let force_refresh = matches!(q.refresh.as_deref(), Some("1") | Some("true"));
+    let full_mode = matches!(q.full.as_deref(), Some("1") | Some("true"));
+
     if force_refresh {
         state.auth_cache.invalidate(&mac_address).await;
-        state.live_cache.invalidate(&mac_address).await;
-        state.vod_cache.invalidate(&mac_address).await;
-        state.series_cache.invalidate(&mac_address).await;
         state.sports_cache.invalidate("hoje").await;
     }
     let auth = resolve_auth(&state, &headers, &mac_address).await;
+    if force_refresh && auth.authenticated {
+        let ckey = catalog_cache_key(&auth);
+        state.live_cache.invalidate(&ckey).await;
+        state.vod_cache.invalidate(&ckey).await;
+        state.series_cache.invalidate(&ckey).await;
+    }
     let account = xtream::account_summary_from_auth(&auth);
 
-    let sports_fut = async {
-        match state.sports_cache.get("hoje").await {
-            Some(c) => c,
-            None => {
-                let f = apifut::fetch_today_games(&state.http).await;
-                state.sports_cache.insert("hoje".to_string(), f.clone()).await;
-                f
-            }
-        }
-    };
+    if !auth.authenticated {
+        return Json(serde_json::json!({
+            "mac": mac_address,
+            "base_url": base,
+            "painel_url": state.config.painel_url,
+            "version": crate::config::APP_VERSION,
+            "authenticated": false,
+            "partial": false,
+            "account": account,
+            "live_categories": [],
+            "channels": [],
+            "vod_categories": [],
+            "vods": [],
+            "series_categories": [],
+            "series": [],
+            "games": []
+        }));
+    }
 
-    let (live_cats, channels, vod_cats, vods, series_cats, series, games) = if auth.authenticated {
-        let live_fut = async {
-            match state.live_cache.get(&mac_address).await {
-                Some(c) => c,
-                None => {
-                    let f = xtream::fetch_live_catalog(&state.http, &auth).await;
-                    state.live_cache.insert(mac_address.clone(), f.clone()).await;
-                    f
-                }
-            }
-        };
-        let vod_fut = async {
-            match state.vod_cache.get(&mac_address).await {
-                Some(c) => c,
-                None => {
-                    let f = xtream::fetch_vod_catalog(&state.http, &auth).await;
-                    state.vod_cache.insert(mac_address.clone(), f.clone()).await;
-                    f
-                }
-            }
-        };
-        let series_fut = async {
-            match state.series_cache.get(&mac_address).await {
-                Some(c) => c,
-                None => {
-                    let f = xtream::fetch_series_catalog(&state.http, &auth).await;
-                    state.series_cache.insert(mac_address.clone(), f.clone()).await;
-                    f
-                }
-            }
-        };
-        let ((lc, ch), (vc, vd), (sc, sr), gm) = tokio::join!(live_fut, vod_fut, series_fut, sports_fut);
-        (lc, ch, vc, vd, sc, sr, gm)
-    } else {
-        (vec![], vec![], vec![], vec![], vec![], vec![], vec![])
-    };
+    if full_mode {
+        let ((lc, ch), (vc, vd), (sc, sr), gm) = tokio::join!(
+            get_live_swr(&state, &auth),
+            get_vod_swr(&state, &auth),
+            get_series_swr(&state, &auth),
+            get_sports_swr(&state)
+        );
+        return Json(serde_json::json!({
+            "mac": mac_address,
+            "base_url": base,
+            "painel_url": state.config.painel_url,
+            "version": crate::config::APP_VERSION,
+            "authenticated": true,
+            "partial": false,
+            "account": account,
+            "live_categories": lc,
+            "channels": ch,
+            "vod_categories": vc,
+            "vods": vd,
+            "series_categories": sc,
+            "series": sr,
+            "games": gm
+        }));
+    }
+
+    // Modo Ultra-Leve (padrão v9.0.0): carrega apenas o necessário para a Home (~35 KB)
+    // e dispara aquecimento assíncrono de TV ao Vivo + Esportes em segundo plano sem bloquear a abertura!
+    let st_warm = Arc::clone(&state);
+    let auth_warm = auth.clone();
+    tokio::spawn(async move {
+        let _ = tokio::join!(get_live_swr(&st_warm, &auth_warm), get_sports_swr(&st_warm));
+    });
+
+    let ((vod_cats, vods), (series_cats, series)) = tokio::join!(
+        get_vod_swr(&state, &auth),
+        get_series_swr(&state, &auth)
+    );
+
+    let recent_vods: Vec<VodItem> = vods.into_iter().take(24).collect();
+    let recent_series: Vec<SeriesItem> = series.into_iter().take(24).collect();
+    let warm_games = state
+        .sports_cache
+        .get("hoje")
+        .await
+        .map(|e| e.data)
+        .unwrap_or_default();
 
     Json(serde_json::json!({
         "mac": mac_address,
         "base_url": base,
         "painel_url": state.config.painel_url,
         "version": crate::config::APP_VERSION,
-        "authenticated": auth.authenticated,
+        "authenticated": true,
+        "partial": true,
         "account": account,
-        "live_categories": live_cats,
-        "channels": channels,
+        "live_categories": [],
+        "channels": [],
         "vod_categories": vod_cats,
-        "vods": vods,
+        "vods": recent_vods,
         "series_categories": series_cats,
-        "series": series,
-        "games": games
+        "series": recent_series,
+        "games": warm_games
     }))
+}
+
+/// Endpoint lazy para carregar catálogo completo de TV ao Vivo sob demanda / background.
+pub async fn get_catalog_live(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Query(q): Query<MsxQuery>,
+) -> Json<Value> {
+    let mac_address = mac::resolve_persistent_mac(&headers, q.device_id.as_deref());
+    let auth = resolve_auth(&state, &headers, &mac_address).await;
+    if !auth.authenticated {
+        return Json(serde_json::json!({ "live_categories": [], "channels": [] }));
+    }
+    let (cats, channels) = get_live_swr(&state, &auth).await;
+    Json(serde_json::json!({ "live_categories": cats, "channels": channels }))
+}
+
+/// Endpoint lazy para carregar catálogo completo de Filmes (VOD) sob demanda / background.
+pub async fn get_catalog_vod(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Query(q): Query<MsxQuery>,
+) -> Json<Value> {
+    let mac_address = mac::resolve_persistent_mac(&headers, q.device_id.as_deref());
+    let auth = resolve_auth(&state, &headers, &mac_address).await;
+    if !auth.authenticated {
+        return Json(serde_json::json!({ "vod_categories": [], "vods": [] }));
+    }
+    let (cats, vods) = get_vod_swr(&state, &auth).await;
+    Json(serde_json::json!({ "vod_categories": cats, "vods": vods }))
+}
+
+/// Endpoint lazy para carregar catálogo completo de Séries sob demanda / background.
+pub async fn get_catalog_series(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Query(q): Query<MsxQuery>,
+) -> Json<Value> {
+    let mac_address = mac::resolve_persistent_mac(&headers, q.device_id.as_deref());
+    let auth = resolve_auth(&state, &headers, &mac_address).await;
+    if !auth.authenticated {
+        return Json(serde_json::json!({ "series_categories": [], "series": [] }));
+    }
+    let (cats, series) = get_series_swr(&state, &auth).await;
+    Json(serde_json::json!({ "series_categories": cats, "series": series }))
+}
+
+/// Endpoint lazy para carregar Jogos do Dia (APIFut) sob demanda / background.
+pub async fn get_catalog_sports(
+    State(state): State<Arc<AppState>>,
+) -> Json<Value> {
+    let games = get_sports_swr(&state).await;
+    Json(serde_json::json!({ "games": games }))
 }
 
 #[cfg(test)]

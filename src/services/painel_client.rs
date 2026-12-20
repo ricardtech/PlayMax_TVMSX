@@ -32,7 +32,6 @@ pub async fn authenticate_device(
     user_agent: &str,
     client_ip: &str,
 ) -> PainelAuthSession {
-    let url = format!("{}/api/v2/auth", cfg.painel_url);
     let body = json!({
         "mac": device_code,
         "device_code": device_code,
@@ -46,32 +45,52 @@ pub async fn authenticate_device(
         "version_code": crate::config::app_version_code()
     });
 
-    let mut req = http
-        .post(&url)
-        .header("User-Agent", user_agent)
-        .header("x-device-code", device_code);
-    if !client_ip.is_empty() && client_ip != "0.0.0.0" {
-        req = req
-            .header("X-Forwarded-For", client_ip)
-            .header("X-Real-IP", client_ip);
+    // Tenta URL interna na dokploy-network (se configurada) com fallback automático para URL pública
+    let mut targets: Vec<String> = Vec::with_capacity(2);
+    if let Some(internal) = cfg.painel_internal_url.as_deref() {
+        targets.push(format!("{internal}/api/v2/auth"));
     }
-    let resp = req.json(&body).send().await;
+    targets.push(format!("{}/api/v2/auth", cfg.painel_url));
 
-    match resp {
-        Ok(r) => {
-            let status_code = r.status();
-            let raw_text = r.text().await.unwrap_or_default();
-            if let Ok(v) = serde_json::from_str::<Value>(&raw_text) {
-                return parse_auth_response(device_code, status_code.is_success(), &v);
-            }
-            warn!("Resposta não-JSON do Painel Unificado ({url}, HTTP {status_code}): {raw_text}");
-            fallback_unauthenticated(device_code, "Resposta inválida do Painel Unificado")
+    let mut last_err = String::new();
+    for (idx, url) in targets.iter().enumerate() {
+        let mut req = http
+            .post(url)
+            .header("User-Agent", user_agent)
+            .header("x-device-code", device_code);
+        if idx == 0 && cfg.painel_internal_url.is_some() {
+            req = req.timeout(std::time::Duration::from_secs(3));
         }
-        Err(err) => {
-            warn!("Falha ao consultar Painel Unificado ({url}): {err}");
-            fallback_unauthenticated(device_code, "Falha de comunicação com o Painel Unificado")
+        if !client_ip.is_empty() && client_ip != "0.0.0.0" {
+            req = req
+                .header("X-Forwarded-For", client_ip)
+                .header("X-Real-IP", client_ip);
+        }
+        match req.json(&body).send().await {
+            Ok(r) => {
+                let status_code = r.status();
+                let raw_text = r.text().await.unwrap_or_default();
+                if let Ok(v) = serde_json::from_str::<Value>(&raw_text) {
+                    return parse_auth_response(device_code, status_code.is_success(), &v);
+                }
+                warn!("Resposta não-JSON do Painel Unificado ({url}, HTTP {status_code}): {raw_text}");
+                last_err = "Resposta inválida do Painel Unificado".to_string();
+            }
+            Err(err) => {
+                warn!("Falha ao consultar Painel Unificado ({url}): {err}");
+                last_err = "Falha de comunicação com o Painel Unificado".to_string();
+            }
         }
     }
+
+    fallback_unauthenticated(
+        device_code,
+        if last_err.is_empty() {
+            "Falha de comunicação com o Painel Unificado"
+        } else {
+            &last_err
+        },
+    )
 }
 
 fn parse_auth_response(device_code: &str, http_ok: bool, v: &Value) -> PainelAuthSession {

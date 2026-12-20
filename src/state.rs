@@ -1,17 +1,43 @@
 use moka::future::Cache;
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::Arc;
-use std::time::Duration;
-use tokio::sync::RwLock;
+use std::time::{Duration, Instant};
+use tokio::sync::{Mutex, RwLock};
 
 use crate::config::AppConfig;
 use crate::services::apifut::ApiFutJogo;
 use crate::services::painel_client::PainelAuthSession;
 use crate::services::traffic::TrafficTracker;
 use crate::services::xtream::{CategoryItem, ChannelItem, EpgProgramItem, SeriesItem, VodItem};
+
+/// Wrapper para suporte a Stale-While-Revalidate (SWR): mantém o dado disponível
+/// em RAM por até 4h e renova em segundo plano quando ultrapassa o `soft_ttl`.
+#[derive(Debug, Clone)]
+pub struct CachedEntry<T> {
+    pub data: T,
+    pub fetched_at: Instant,
+}
+
+impl<T> CachedEntry<T> {
+    pub fn new(data: T) -> Self {
+        Self {
+            data,
+            fetched_at: Instant::now(),
+        }
+    }
+
+    pub fn is_stale(&self, soft_ttl: Duration) -> bool {
+        self.fetched_at.elapsed() >= soft_ttl
+    }
+}
+
+pub const LIVE_SOFT_TTL: Duration = Duration::from_secs(900);    // 15 min
+pub const VOD_SOFT_TTL: Duration = Duration::from_secs(1800);    // 30 min
+pub const SERIES_SOFT_TTL: Duration = Duration::from_secs(1800); // 30 min
+pub const SPORTS_SOFT_TTL: Duration = Duration::from_secs(300);  // 5 min
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ShortLink {
@@ -22,17 +48,18 @@ pub struct ShortLink {
     pub isgd_url: Option<String>,
 }
 
-/// Estado compartilhado da aplicação com caches Moka e rastreador atômico de tráfego.
+/// Estado compartilhado da aplicação com caches Moka (SWR + compartilhado por DNS/conta) e rastreador atômico de tráfego.
 pub struct AppState {
     pub config: AppConfig,
     pub http: Client,
     pub traffic: TrafficTracker,
     pub auth_cache: Cache<String, PainelAuthSession>,
-    pub live_cache: Cache<String, (Vec<CategoryItem>, Vec<ChannelItem>)>,
-    pub vod_cache: Cache<String, (Vec<CategoryItem>, Vec<VodItem>)>,
-    pub series_cache: Cache<String, (Vec<CategoryItem>, Vec<SeriesItem>)>,
-    pub sports_cache: Cache<String, Vec<ApiFutJogo>>,
+    pub live_cache: Cache<String, CachedEntry<(Vec<CategoryItem>, Vec<ChannelItem>)>>,
+    pub vod_cache: Cache<String, CachedEntry<(Vec<CategoryItem>, Vec<VodItem>)>>,
+    pub series_cache: Cache<String, CachedEntry<(Vec<CategoryItem>, Vec<SeriesItem>)>>,
+    pub sports_cache: Cache<String, CachedEntry<Vec<ApiFutJogo>>>,
     pub epg_cache: Cache<String, Vec<EpgProgramItem>>,
+    pub refreshing_keys: Mutex<HashSet<String>>,
     pub shortlinks: RwLock<HashMap<String, ShortLink>>,
 }
 
@@ -50,24 +77,25 @@ impl AppState {
             .time_to_live(Duration::from_secs(300))
             .build();
 
+        // Hard TTL de 4h para SWR: entrega imediata em 0ms enquanto revalida em background
         let live_cache = Cache::builder()
             .max_capacity(500)
-            .time_to_live(Duration::from_secs(600))
+            .time_to_live(Duration::from_secs(14_400))
             .build();
 
         let vod_cache = Cache::builder()
             .max_capacity(500)
-            .time_to_live(Duration::from_secs(1800))
+            .time_to_live(Duration::from_secs(14_400))
             .build();
 
         let series_cache = Cache::builder()
             .max_capacity(500)
-            .time_to_live(Duration::from_secs(1800))
+            .time_to_live(Duration::from_secs(14_400))
             .build();
 
         let sports_cache = Cache::builder()
             .max_capacity(4)
-            .time_to_live(Duration::from_secs(300))
+            .time_to_live(Duration::from_secs(3_600))
             .build();
 
         let epg_cache = Cache::builder()
@@ -87,6 +115,7 @@ impl AppState {
             series_cache,
             sports_cache,
             epg_cache,
+            refreshing_keys: Mutex::new(HashSet::new()),
             shortlinks: RwLock::new(initial_links),
         })
     }

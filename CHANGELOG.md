@@ -2,6 +2,24 @@
 
 Todas as mudanças notáveis do projeto **PlayMax TVMSX** serão documentadas neste arquivo.
 
+## [9.0.0] - 19/12/2026
+
+### Adicionado
+- **Abertura Quase Instantânea (`< 1s`) — Arquitetura Bootstrap Ultra-Leve + Carregamento Lazy em Background ([src/routes/msx.rs](src/routes/msx.rs), [src/main.rs](src/main.rs), [public/app/index.html](public/app/index.html))**:
+  - **`/api/app/bootstrap` Ultra-Leve (~35 KB em vez de vários MB)**: retorna apenas autenticação, conta, os **24 Filmes Recentes + 24 Séries Recentes** e categorias, eliminando o gargalo de download + `JSON.parse()` na CPU da Smart TV LG (webOS / Chrome 53) e reduzindo o tempo de abertura de ~5–8s para menos de 1 segundo (mantém `?full=1` para compatibilidade legada).
+  - **4 Novos Endpoints Lazy de Catálogo**: `/api/app/catalog/live`, `/api/app/catalog/vod`, `/api/app/catalog/series` e `/api/app/catalog/sports`.
+  - **Snapshot Instantâneo da Home (`pm_home_snapshot_v1` em `localStorage`) + Prefetch Escalonado em Background**: pinta a Home imediatamente ao abrir o MSX enquanto revalida silenciosamente com o servidor e pré-carrega TV ao Vivo (`250ms`), Filmes (`1,1s`), Séries (`2,2s`) e Esportes (`3,4s`) sem travar a interface. Se o usuário clicar em qualquer aba antes do prefetch concluir, `ensureCatalog()` prioriza e renderiza automaticamente.
+- **Cache Compartilhado por DNS/Conta + `Stale-While-Revalidate` (SWR) no Backend ([src/state.rs](src/state.rs), [src/routes/msx.rs](src/routes/msx.rs))**:
+  - Catálogos (`live_cache`, `vod_cache`, `series_cache`) indexados por `primary_dns|username` (compartilhados entre múltiplas TVs/dispositivos da mesma conta) com wrapper `CachedEntry<T>`, **TTL rígido de 4 horas** em RAM e renovação assíncrona em segundo plano (`tokio::spawn` deduplicado via `refreshing_keys`) após `soft_ttl` (`15m` Live, `30m` VOD/Séries, `5m` Esportes) — entrega em **0 ms** sem nunca fazer o usuário esperar o Xtream.
+- **Suporte a Comunicação Interna Docker (`PAINEL_INTERNAL_URL`) ([src/config.rs](src/config.rs), [src/services/painel_client.rs](src/services/painel_client.rs), [src/routes/msx.rs](src/routes/msx.rs))**:
+  - Permite autenticar e sincronizar favoritos/progresso diretamente pela rede interna `dokploy-network` com timeout rápido de 3s e fallback automático para `PAINEL_URL` (`https://painel.ricardtv.top`).
+
+### Alterado
+- **Build Docker Limpo ([Dockerfile](Dockerfile))**: adicionado `-q` na etapa de pré-compilação de cache (`fn main() {}`), zerando os 8 falsos avisos `cargo::unused_dependencies` nos logs de build enquanto mantém 100% dos avisos reais ativos na compilação do código-fonte.
+
+### 📊 Métricas de Código
+- **Total**: **8.051 linhas** de código em **27 arquivos-fonte** (`21` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+
 ## [8.9.0] - 19/12/2026
 
 ### Adicionado

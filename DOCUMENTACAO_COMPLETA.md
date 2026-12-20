@@ -1,4 +1,4 @@
-# Documentação Técnica Completa — PlayMax TVMSX (`v8.9.0`)
+# Documentação Técnica Completa — PlayMax TVMSX (`v9.0.0`)
 
 > **Coração Técnico Oficial do Projeto**: este documento concentra toda a arquitetura, esqueleto completo de arquivos, módulos, rotas, serviços, variáveis de ambiente, regras anti-bot, player, proporções Smart TV, controle remoto universal, causas raiz históricas e métricas do **PlayMax TVMSX**, permitindo diagnosticar e corrigir qualquer ponto em minutos sem vasculhar o código-fonte.
 
@@ -394,12 +394,21 @@ Escuta `keydown` em fase de captura (`window.addEventListener("keydown", handleT
 
 ## 8. Métricas de Código (`v8.9.0`)
 
-- **Total**: **7.638 linhas** de código em **27 arquivos-fonte** (`21` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+- **Total**: **8.051 linhas** de código em **27 arquivos-fonte** (`21` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
 - **Distribuição por extensão**:
-  - `.rs`: 21 arquivos (**4.208 linhas**)
-  - `.html`: 4 arquivos (**3.379 linhas**)
+  - `.rs`: 21 arquivos (**4.458 linhas**)
+  - `.html`: 4 arquivos (**3.542 linhas**)
   - `.toml`: 1 arquivo (**27 linhas**)
   - `.yml`: 1 arquivo (**24 linhas**)
+
+### 8.1 Resumo Técnico da Versão `v9.0.0` (`versionCode: 90000`) — Abertura Instantânea (`< 1s`)
+- **Causa Raiz da Lentidão na Tela "Conectando ao PlayMax TV..."**: o `/api/app/bootstrap` aguardava o download síncrono completo de Live + VOD + Séries + APIFut e serializava um único JSON gigante (~8–15 MB descomprimidos), travando a CPU da Smart TV LG (webOS / Chrome 53) durante download + `JSON.parse()` por 3–8 segundos, além de expirar o cache Moka de forma bloqueante por `mac_address`.
+- **Arquivos e Funções Alterados**:
+  - `src/state.rs`: adicionado wrapper `CachedEntry<T>` (`fetched_at`, `is_stale()`), constantes `LIVE_SOFT_TTL` (15m), `VOD_SOFT_TTL` (30m), `SERIES_SOFT_TTL` (30m), `SPORTS_SOFT_TTL` (5m), TTL rígido de 4h em RAM e `refreshing_keys: Mutex<HashSet<String>>` para deduplicação de revalidações em background.
+  - `src/routes/msx.rs` + `src/main.rs`: chave de cache compartilhada `catalog_cache_key(auth)` (`primary_dns|username`), fetchers SWR (`get_live_swr`, `get_vod_swr`, `get_series_swr`, `get_sports_swr`), `/api/app/bootstrap` ultra-leve (~35 KB com top 24 Filmes + top 24 Séries e warm-up assíncrono de Live/Sports; `?full=1` legado preservado) e 4 novas rotas lazy (`/api/app/catalog/live`, `/api/app/catalog/vod`, `/api/app/catalog/series`, `/api/app/catalog/sports`).
+  - `src/config.rs` + `src/services/painel_client.rs` + `src/routes/msx.rs`: suporte opcional a `PAINEL_INTERNAL_URL` (rede interna `dokploy-network`, timeout 3s) com fallback automático para `PAINEL_URL`.
+  - `public/app/index.html`: snapshot leve da Home em `localStorage` (`pm_home_snapshot_v1`), `ensureCatalog(kind)`, `scheduleBackgroundPrefetch()` escalonado (`250ms`→`1100ms`→`2200ms`→`3400ms`) e carregamento sob demanda transparente em `openView()`.
+  - `Dockerfile`: adicionado `-q` no pré-build de cache (`fn main() {}`) eliminando os 8 avisos falsos de `cargo::unused_dependencies`.
 
 ---
 

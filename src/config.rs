@@ -20,6 +20,7 @@ pub struct AppConfig {
     pub port: u16,
     pub public_msx_url: String,
     pub painel_url: String,
+    pub painel_internal_url: Option<String>,
     pub admin_api_token: String,
     pub shortener_storage_path: String,
     pub stream_connect_timeout_ms: u64,
@@ -44,6 +45,11 @@ impl AppConfig {
             .trim_end_matches('/')
             .to_string();
 
+        let painel_internal_url = env::var("PAINEL_INTERNAL_URL")
+            .ok()
+            .map(|s| s.trim().trim_end_matches('/').to_string())
+            .filter(|s| !s.is_empty());
+
         let admin_api_token = env::var("ADMIN_API_TOKEN")
             .ok()
             .filter(|s| !s.trim().is_empty())
@@ -66,6 +72,7 @@ impl AppConfig {
             port,
             public_msx_url,
             painel_url,
+            painel_internal_url,
             admin_api_token,
             shortener_storage_path,
             stream_connect_timeout_ms,

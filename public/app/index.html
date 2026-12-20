@@ -1235,6 +1235,113 @@ function goHome() {
     showView("home");
   } else showView("activation");
 }
+var _catalogLoaded = { live: false, vod: false, series: false, sports: false };
+var _catalogPromises = {};
+
+function resetCatalogFlags() {
+  _catalogLoaded = { live: false, vod: false, series: false, sports: false };
+  _catalogPromises = {};
+}
+
+function saveHomeSnapshot(d) {
+  if (!d || !d.authenticated) return;
+  try {
+    var snap = {
+      savedAt: Date.now(),
+      mac: d.mac,
+      base_url: d.base_url,
+      painel_url: d.painel_url,
+      version: d.version,
+      authenticated: true,
+      partial: true,
+      account: d.account,
+      live_categories: [],
+      channels: [],
+      vod_categories: (d.vod_categories || []).slice(0, 60),
+      vods: (d.vods || []).slice(0, 24),
+      series_categories: (d.series_categories || []).slice(0, 60),
+      series: (d.series || []).slice(0, 24),
+      games: (d.games || []).slice(0, 40)
+    };
+    localStorage.setItem("pm_home_snapshot_v1", JSON.stringify(snap));
+  } catch (_) {}
+}
+
+function loadHomeSnapshot() {
+  try {
+    var raw = localStorage.getItem("pm_home_snapshot_v1");
+    if (!raw) return null;
+    var snap = JSON.parse(raw);
+    if (!snap || !snap.authenticated || !snap.mac) return null;
+    if (deviceIdParam && snap.mac !== deviceIdParam) return null;
+    if (snap.savedAt && (Date.now() - snap.savedAt) > 12 * 3600 * 1000) return null;
+    return snap;
+  } catch (_) { return null; }
+}
+
+function applyHeaderMeta(d) {
+  if (!d) return;
+  document.getElementById("hdrMac").textContent = d.mac || "";
+  document.getElementById("hdrMeta").textContent = "Vencimento: " + (d.account ? d.account.expires_at : "--") + " • Versão " + (d.version || "");
+  document.getElementById("actMac").textContent = d.mac || "";
+  document.getElementById("actStatus").textContent = d.account ? d.account.status : "";
+  var painelEl = document.getElementById("actPainel");
+  if (painelEl) painelEl.textContent = d.painel_url || "";
+}
+
+function ensureCatalog(kind, force) {
+  if (!state.data || !state.data.authenticated) return Promise.resolve();
+  if (_catalogLoaded[kind] && !force) return Promise.resolve();
+  if (_catalogPromises[kind] && !force) return _catalogPromises[kind];
+  var mac = state.data.mac || deviceIdParam || "";
+  var url = "/api/app/catalog/" + kind + (mac ? ("?device_id=" + encodeURIComponent(mac)) : "");
+  var p = fetch(url, { cache: "no-store" })
+    .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(function (res) {
+      if (!state.data) return;
+      if (kind === "live") {
+        state.data.live_categories = res.live_categories || [];
+        state.data.channels = res.channels || [];
+      } else if (kind === "vod") {
+        state.data.vod_categories = res.vod_categories || [];
+        state.data.vods = res.vods || [];
+      } else if (kind === "series") {
+        state.data.series_categories = res.series_categories || [];
+        state.data.series = res.series || [];
+      } else if (kind === "sports") {
+        state.data.games = res.games || [];
+      }
+      _catalogLoaded[kind] = true;
+      delete _catalogPromises[kind];
+      var active = document.querySelector(".view.active");
+      var aid = active ? active.id.replace("view-", "") : "";
+      if (aid === "live" && kind === "live") { renderLiveView(); focusFirstInView("live"); }
+      else if (aid === "vod" && kind === "vod") { renderVodView(); focusFirstInView("vod"); }
+      else if (aid === "series" && kind === "series") { renderSeriesView(); focusFirstInView("series"); }
+      else if (aid === "sports" && kind === "sports") { renderSportsView(); focusFirstInView("sports"); }
+      else if (aid === "search") renderGlobalSearchResults();
+      else if (aid === "favorites") renderFavoritesHub();
+      else if (aid === "history") renderHistoryHub();
+      else if (aid === "home" && (kind === "vod" || kind === "series")) renderContinueWatchingStrip();
+    })
+    .catch(function () {
+      delete _catalogPromises[kind];
+    });
+  _catalogPromises[kind] = p;
+  return p;
+}
+
+function scheduleBackgroundPrefetch() {
+  clearTimeout(window._prefetchT1);
+  clearTimeout(window._prefetchT2);
+  clearTimeout(window._prefetchT3);
+  clearTimeout(window._prefetchT4);
+  window._prefetchT1 = setTimeout(function () { ensureCatalog("live"); }, 250);
+  window._prefetchT2 = setTimeout(function () { ensureCatalog("vod"); }, 1100);
+  window._prefetchT3 = setTimeout(function () { ensureCatalog("series"); }, 2200);
+  window._prefetchT4 = setTimeout(function () { ensureCatalog("sports"); }, 3400);
+}
+
 function openView(name) {
   if (name === "live") {
     if (!state.broadcastersFilter && !state.liveRestored) {
@@ -1244,14 +1351,47 @@ function openView(name) {
         if (lastCh && lastCh.category_id) state.activeCat = lastCh.category_id;
       } catch (_) {}
     }
+    if (!_catalogLoaded.live) {
+      showToast("⏳ Carregando lista de canais...");
+      ensureCatalog("live");
+    }
     renderLiveView();
   }
-  if (name === "vod") renderVodView();
-  if (name === "series") renderSeriesView();
-  if (name === "search") renderGlobalSearchResults();
-  if (name === "favorites") renderFavoritesHub();
-  if (name === "history") renderHistoryHub();
-  if (name === "sports") renderSportsView();
+  if (name === "vod") {
+    if (!_catalogLoaded.vod) {
+      showToast("⏳ Carregando catálogo completo de filmes...");
+      ensureCatalog("vod");
+    }
+    renderVodView();
+  }
+  if (name === "series") {
+    if (!_catalogLoaded.series) {
+      showToast("⏳ Carregando catálogo completo de séries...");
+      ensureCatalog("series");
+    }
+    renderSeriesView();
+  }
+  if (name === "search") {
+    ensureCatalog("live");
+    ensureCatalog("vod");
+    ensureCatalog("series");
+    renderGlobalSearchResults();
+  }
+  if (name === "favorites") {
+    ensureCatalog("live");
+    ensureCatalog("vod");
+    ensureCatalog("series");
+    renderFavoritesHub();
+  }
+  if (name === "history") {
+    ensureCatalog("vod");
+    ensureCatalog("series");
+    renderHistoryHub();
+  }
+  if (name === "sports") {
+    if (!_catalogLoaded.sports) ensureCatalog("sports");
+    renderSportsView();
+  }
   if (name === "account") renderAccountView();
   if (name === "settings") loadPrefsUI();
   showView(name);
@@ -1319,7 +1459,20 @@ function reportError(errType, errMsg, stack, mediaTitle, streamUrl) {
 
 async function bootstrap(forceRefresh) {
   loadLocalSync();
-  if (forceRefresh) showToast("⏳ Sincronizando com o Painel Unificado...");
+  resetCatalogFlags();
+  var paintedFromSnap = false;
+  if (!forceRefresh) {
+    var snap = loadHomeSnapshot();
+    if (snap) {
+      state.data = snap;
+      applyHeaderMeta(snap);
+      renderHomeView();
+      showView("home");
+      paintedFromSnap = true;
+    }
+  } else {
+    showToast("⏳ Sincronizando com o Painel Unificado...");
+  }
   var qp = [];
   if (deviceIdParam) qp.push("device_id=" + encodeURIComponent(deviceIdParam));
   if (forceRefresh) qp.push("refresh=1");
@@ -1329,17 +1482,18 @@ async function bootstrap(forceRefresh) {
     if (!res.ok) throw new Error("HTTP " + res.status);
     var d = await res.json();
     state.data = d;
+    if (!d.partial) {
+      _catalogLoaded = { live: true, vod: true, series: true, sports: true };
+    } else if (d.games && d.games.length > 0) {
+      _catalogLoaded.sports = true;
+    }
     if (d.mac) {
       deviceIdParam = d.mac;
       try { localStorage.setItem("pm_device_mac", d.mac); } catch (_) {}
       try { document.cookie = "pm_mac=" + encodeURIComponent(d.mac) + "; path=/; max-age=315360000; SameSite=Lax"; } catch (_) {}
     }
-    document.getElementById("hdrMac").textContent = d.mac;
-    document.getElementById("hdrMeta").textContent = "Vencimento: " + d.account.expires_at + " • Versão " + d.version;
-    document.getElementById("actMac").textContent = d.mac;
-    document.getElementById("actStatus").textContent = d.account.status;
-    var painelEl = document.getElementById("actPainel");
-    if (painelEl) painelEl.textContent = d.painel_url;
+    applyHeaderMeta(d);
+    if (d.authenticated) saveHomeSnapshot(d);
     if (state.data && state.data.account && state.data.account.username) {
       var u = encodeURIComponent(state.data.account.username);
       fetch("/api/app/favorites?profile_id=" + u).then(function (r) { return r.json(); }).then(function (fd) {
@@ -1393,11 +1547,20 @@ async function bootstrap(forceRefresh) {
     if (forceRefresh && activeView && activeView.id === "view-account" && d.authenticated) {
       renderAccountView();
       showToast("✅ Dados e catálogo sincronizados!");
-    } else {
+    } else if (!paintedFromSnap || !d.authenticated) {
       showView(d.authenticated ? "home" : "activation");
       if (forceRefresh) showToast(d.authenticated ? "✅ Catálogo atualizado!" : "⚠️ Dispositivo ainda aguardando liberação.");
+    } else if (forceRefresh) {
+      showToast("✅ Catálogo atualizado!");
+    }
+    if (d.authenticated && d.partial) {
+      scheduleBackgroundPrefetch();
     }
   } catch (err) {
+    if (paintedFromSnap) {
+      showToast("⚠️ Modo offline temporário: tentando reconectar...");
+      return;
+    }
     document.getElementById("loadingTitle").textContent = "⚠️ Falha ao carregar";
     document.getElementById("loadingMsg").textContent = "Não foi possível conectar ao servidor (" + (err && err.message ? err.message : "Erro de rede") + ").";
     document.getElementById("loadingActions").style.display = "flex";
