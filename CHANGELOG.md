@@ -2,6 +2,18 @@
 
 Todas as mudanças notáveis do projeto **PlayMax TVMSX** serão documentadas neste arquivo.
 
+## [9.0.3] - 20/12/2026
+
+### Segurança
+- **Filtro Anti-Bot na Telemetria Aptabase ([src/routes/msx.rs](src/routes/msx.rs), [src/routes/telemetry.rs](src/routes/telemetry.rs))**:
+  - Centralizado `track_app_open_if_human()` (eliminando duplicação nos 4 endpoints MSX) para impedir o disparo de eventos ao Aptabase quando o acesso vier de crawlers/bots ou navegadores desktop não autenticados.
+  - Adicionada guarda `is_automated_bot(&ua)` em `POST /api/telemetry/device`.
+- **Blindagem WAF na Cloudflare (`pmtv.top`, `ricardtv.top`, `cdnproxy.top`)**:
+  - Regras Custom WAF ativas na borda bloqueando tráfego fora de `BR` e `PT`, ASNs de Cloud/Datacenters (Google Cloud, AWS, Tencent, Meta, Hetzner, OVH, DigitalOcean, Oracle, Alibaba, etc.) e User-Agents de crawlers/headless, preservando `telemetry.ricardtech.top` e `webhook.cdnproxy.top`.
+
+### 📊 Métricas de Código
+- **Total**: **7.981 linhas** de código em **27 arquivos-fonte** (`21` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+
 ## [9.0.2] - 20/12/2026
 
 ### Corrigido

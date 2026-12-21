@@ -196,7 +196,7 @@ pub fn resolve_base_url(headers: &HeaderMap, cfg: &AppConfig) -> String {
 /// Bloqueia robôs, crawlers, scanners e ferramentas CLI antes de consultar o Painel Unificado.
 /// Navegadores desktop legítimos chegam ao Painel Unificado: se o MAC já estiver autorizado lá,
 /// o acesso é liberado; se não estiver, o `client_guard` do Painel bloqueia o auto-registro `pending`.
-fn is_automated_bot(user_agent: &str) -> bool {
+pub fn is_automated_bot(user_agent: &str) -> bool {
     let ua = user_agent.trim().to_ascii_lowercase();
     if ua.len() < 5 {
         return true;
@@ -303,16 +303,21 @@ pub async fn get_menu_json(
     Json(msx_builder::build_menu_json(&base, &mac_address))
 }
 
-pub async fn get_home_json(
-    State(state): State<Arc<AppState>>,
-    headers: HeaderMap,
-    Query(q): Query<MsxQuery>,
-) -> Json<Value> {
-    state.traffic.inc_request();
-    let mac_address = mac::resolve_persistent_mac(&headers, q.device_id.as_deref());
-    let base = resolve_base_url(&headers, &state.config);
+fn track_app_open_if_human(
+    state: &Arc<AppState>,
+    headers: &HeaderMap,
+    mac_address: &str,
+    auth: &PainelAuthSession,
+) {
     let ua = headers.get("user-agent").and_then(|v| v.to_str().ok()).unwrap_or("");
+    if is_automated_bot(ua) {
+        return;
+    }
     let detected = device_detector::detect_device(None, ua);
+    let is_desktop = detected.device_type.to_ascii_lowercase().contains("desktop / browser");
+    if is_desktop && !auth.authenticated {
+        return;
+    }
     let model = detected
         .model_hint
         .clone()
@@ -321,7 +326,7 @@ pub async fn get_home_json(
     aptabase::track_event_async(
         state.http.clone(),
         "Abriu Aplicativo",
-        mac_address.clone(),
+        mac_address.to_string(),
         serde_json::json!({
             "Código do Dispositivo": mac_address,
             "Marca": detected.brand,
@@ -329,12 +334,22 @@ pub async fn get_home_json(
             "Tipo de Aparelho": detected.device_type,
             "Navegador": detected.browser_engine,
             "Modelo": model,
-            "IP": aptabase::extract_client_ip(&headers),
+            "IP": aptabase::extract_client_ip(headers),
             "Versão App": crate::config::app_version_label()
         }),
     );
+}
 
+pub async fn get_home_json(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Query(q): Query<MsxQuery>,
+) -> Json<Value> {
+    state.traffic.inc_request();
+    let mac_address = mac::resolve_persistent_mac(&headers, q.device_id.as_deref());
+    let base = resolve_base_url(&headers, &state.config);
     let auth = resolve_auth(&state, &headers, &mac_address).await;
+    track_app_open_if_human(&state, &headers, &mac_address, &auth);
     let account = xtream::account_summary_from_auth(&auth);
 
     let (_cats, vods) = if auth.authenticated {
@@ -361,30 +376,8 @@ pub async fn get_live_json(
     state.traffic.inc_request();
     let mac_address = mac::resolve_persistent_mac(&headers, q.device_id.as_deref());
     let base = resolve_base_url(&headers, &state.config);
-    let ua = headers.get("user-agent").and_then(|v| v.to_str().ok()).unwrap_or("");
-    let detected = device_detector::detect_device(None, ua);
-    let model = detected
-        .model_hint
-        .clone()
-        .unwrap_or_else(|| format!("{} {}", detected.brand, detected.os_family));
-
-    aptabase::track_event_async(
-        state.http.clone(),
-        "Abriu Aplicativo",
-        mac_address.clone(),
-        serde_json::json!({
-            "Código do Dispositivo": mac_address,
-            "Marca": detected.brand,
-            "Sistema": detected.os_family,
-            "Tipo de Aparelho": detected.device_type,
-            "Navegador": detected.browser_engine,
-            "Modelo": model,
-            "IP": aptabase::extract_client_ip(&headers),
-            "Versão App": crate::config::app_version_label()
-        }),
-    );
-
     let auth = resolve_auth(&state, &headers, &mac_address).await;
+    track_app_open_if_human(&state, &headers, &mac_address, &auth);
 
     let (cats, channels) = if auth.authenticated {
         get_live_swr(&state, &auth).await
@@ -410,30 +403,8 @@ pub async fn get_vod_json(
     state.traffic.inc_request();
     let mac_address = mac::resolve_persistent_mac(&headers, q.device_id.as_deref());
     let base = resolve_base_url(&headers, &state.config);
-    let ua = headers.get("user-agent").and_then(|v| v.to_str().ok()).unwrap_or("");
-    let detected = device_detector::detect_device(None, ua);
-    let model = detected
-        .model_hint
-        .clone()
-        .unwrap_or_else(|| format!("{} {}", detected.brand, detected.os_family));
-
-    aptabase::track_event_async(
-        state.http.clone(),
-        "Abriu Aplicativo",
-        mac_address.clone(),
-        serde_json::json!({
-            "Código do Dispositivo": mac_address,
-            "Marca": detected.brand,
-            "Sistema": detected.os_family,
-            "Tipo de Aparelho": detected.device_type,
-            "Navegador": detected.browser_engine,
-            "Modelo": model,
-            "IP": aptabase::extract_client_ip(&headers),
-            "Versão App": crate::config::app_version_label()
-        }),
-    );
-
     let auth = resolve_auth(&state, &headers, &mac_address).await;
+    track_app_open_if_human(&state, &headers, &mac_address, &auth);
 
     let (cats, vods) = if auth.authenticated {
         get_vod_swr(&state, &auth).await
@@ -482,30 +453,8 @@ pub async fn get_account_json(
     state.traffic.inc_request();
     let mac_address = mac::resolve_persistent_mac(&headers, q.device_id.as_deref());
     let base = resolve_base_url(&headers, &state.config);
-    let ua = headers.get("user-agent").and_then(|v| v.to_str().ok()).unwrap_or("");
-    let detected = device_detector::detect_device(None, ua);
-    let model = detected
-        .model_hint
-        .clone()
-        .unwrap_or_else(|| format!("{} {}", detected.brand, detected.os_family));
-
-    aptabase::track_event_async(
-        state.http.clone(),
-        "Abriu Aplicativo",
-        mac_address.clone(),
-        serde_json::json!({
-            "Código do Dispositivo": mac_address,
-            "Marca": detected.brand,
-            "Sistema": detected.os_family,
-            "Tipo de Aparelho": detected.device_type,
-            "Navegador": detected.browser_engine,
-            "Modelo": model,
-            "IP": aptabase::extract_client_ip(&headers),
-            "Versão App": crate::config::app_version_label()
-        }),
-    );
-
     let auth = resolve_auth(&state, &headers, &mac_address).await;
+    track_app_open_if_human(&state, &headers, &mac_address, &auth);
     let account = xtream::account_summary_from_auth(&auth);
     Json(msx_builder::build_account_json(&state.config, &base, &mac_address, &account))
 }

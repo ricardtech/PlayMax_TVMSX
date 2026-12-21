@@ -136,7 +136,9 @@ pub async fn report_device(
         props["Ping (ms)"] = json!(png);
     }
 
-    aptabase::track_event_async(state.http.clone(), event_name, device_id.clone(), props);
+    if !crate::routes::msx::is_automated_bot(&ua) {
+        aptabase::track_event_async(state.http.clone(), event_name, device_id.clone(), props);
+    }
 
     Json(json!({
         "ok": true,
