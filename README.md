@@ -1,5 +1,13 @@
 # PlayMax TVMSX
 
+<!-- ricardtech-metrics:start -->
+<p align="center">
+  <a href="https://github.com/alaxricardsilva/ricardtech-metrics">
+    <img src="https://raw.githubusercontent.com/alaxricardsilva/ricardtech-metrics/main/charts/playmax-tvmsx.svg" alt="Métricas do Repositório" />
+  </a>
+</p>
+<!-- ricardtech-metrics:end -->
+
 ![Versão](https://img.shields.io/badge/vers%C3%A3o-9.0.3-e11d48?style=flat-square)
 ![Rust](https://img.shields.io/badge/Rust-Axum%20%2B%20Tokio-orange?style=flat-square)
 ![MSX](https://img.shields.io/badge/Media%20Station%20X-Smart%20TVs%20%26%20Mobile-blue?style=flat-square)
