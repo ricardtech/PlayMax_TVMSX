@@ -2045,7 +2045,12 @@ function playStreamInElement(video, hud, qPill, sources, idx, title, isLive) {
   var rawUrl = typeof curEntry === "string" ? curEntry : curEntry.url;
   var curQual = (typeof curEntry === "object" && curEntry && curEntry.quality) ? curEntry.quality : "";
   if (curQual && qPill) qPill.textContent = curQual;
-  var src = "/proxy/stream?url=" + encodeURIComponent(rawUrl) + "&title=" + encodeURIComponent(title) + "&device_id=" + encodeURIComponent(state.data.mac);
+  var isAlreadyProxy = rawUrl.indexOf("/proxy/stream") === 0;
+  var directSrc = rawUrl;
+  if (!isAlreadyProxy && /^http:\/\//i.test(directSrc) && location.protocol === "https:") {
+    directSrc = directSrc.replace(/^http:\/\//i, "https://");
+  }
+  var src = isAlreadyProxy ? rawUrl : directSrc;
   hud.textContent = "Conectando...";
 
   var switched = false;
