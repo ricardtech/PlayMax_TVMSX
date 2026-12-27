@@ -439,3 +439,8 @@ Varredura realizada sobre todos os **220 crates** do `Cargo.lock` via **OSV / Ru
 | **`alpine` (`Dockerfile`)** | `3.21.10` | **`3.25.1`** (`alpine:3.25`) | ✅ Latest |
 
 > **Observação de runtime**: o projeto utiliza exclusivamente **Bun** (zero uso de `npm`/`node`/`npx` em código, build ou scripts). O `hls.js` é carregado diretamente via CDN jsDelivr.
+
+## Release 9.0.4 (26/12/2026)
+
+- **Conexão direta ao CDN Proxy (`public/app/index.html`)**: `playStreamInElement` prioriza a URL direta do stream (promovendo `http://` → `https://` em HTTPS) para preservar o IP real do cliente no CDN Proxy (`302 Direto`) sem trafegar vídeo pelo `SRV01BR`.
+- **Telemetria Aptabase (`src/routes/telemetry.rs`, `public/app/index.html`)**: mapeamento e disparo do evento `Acesso Bloqueado pelo CDN Proxy` em respostas `401`/`403`/`404`/`423`/`451`.

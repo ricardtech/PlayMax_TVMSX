@@ -2,6 +2,17 @@
 
 Todas as mudanças notáveis do projeto **PlayMax TVMSX** serão documentadas neste arquivo.
 
+## [9.0.4] - 26/12/2026
+
+### Adicionado
+- **Telemetria `Acesso Bloqueado pelo CDN Proxy` no Aptabase** (`src/routes/telemetry.rs`. `public/app/index.html`): captura automática de bloqueios HTTP `401`/`403`/`404`/`423`/`451` do CDN Proxy durante a reprodução e envio padronizado ao Aptabase.
+
+### Alterado
+- **Conexão direta prioritária ao CDN Proxy (`public/app/index.html`)**: `playStreamInElement` passa a conectar diretamente na URL do stream (promovendo `http://` → `https://` em páginas HTTPS) para preservar o IP real do cliente no CDN Proxy (`302 Direto`) sem rotear o tráfego de vídeo pelo `SRV01BR`.
+
+### 📊 Métricas de Código
+- **Total**: **7.969 linhas** de código em **26 arquivos-fonte** (`20` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+
 ## [9.0.3] - 20/12/2026
 
 ### Segurança

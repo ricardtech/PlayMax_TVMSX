@@ -2158,6 +2158,22 @@ function playStreamInElement(video, hud, qPill, sources, idx, title, isLive) {
           h.recoverMediaError();
           return;
         }
+        var httpCode = data.response && data.response.code ? Number(data.response.code) : 0;
+        if (httpCode === 401 || httpCode === 403 || httpCode === 404 || httpCode === 423 || httpCode === 451) {
+          try {
+            fetch("/api/telemetry/device", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                device_id: state.data.mac,
+                event: "cdn_proxy_blocked",
+                current_channel: title,
+                error_code: String(httpCode),
+                error_message: httpCode === 401 ? "Assinatura Expirada no Gestor de Clientes" : (httpCode === 404 ? "Usuário Não Encontrado no Gestor de Clientes" : (httpCode === 423 || httpCode === 451 ? "Cliente Bloqueado/Inativo no Gestor de Clientes" : "Bloqueado pelo CDN Proxy (" + httpCode + ")"))
+              })
+            }).catch(function () {});
+          } catch (e) {}
+        }
         reportError("HlsFatalError", data.type + " / " + data.details, "Fonte #" + (idx + 1) + ": " + rawUrl, title, rawUrl);
         if (getPrefs().failover === "on" && idx + 1 < sources.length) {
           playStreamInElement(video, hud, qPill, sources, idx + 1, title, isLive);

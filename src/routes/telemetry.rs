@@ -70,6 +70,7 @@ pub async fn report_device(
         Some("play_channel") => "Reproduzir Canal",
         Some("play_movie") => "Reproduzir Filme",
         Some("play_series") => "Reproduzir Série",
+        Some("cdn_proxy_blocked") | Some("Acesso Bloqueado pelo CDN Proxy") => "Acesso Bloqueado pelo CDN Proxy",
         _ => "Abriu Aplicativo",
     };
 
