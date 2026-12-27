@@ -505,9 +505,22 @@ pub async fn get_vod_info(
     Query(q): Query<MsxQuery>,
 ) -> Json<Value> {
     let mac_address = mac::resolve_persistent_mac(&headers, q.device_id.as_deref());
+    let id = q.id.as_deref().unwrap_or("").trim().to_string();
+    if id.is_empty() {
+        return Json(serde_json::json!({ "detail": Value::Null }));
+    }
     let auth = resolve_auth(&state, &headers, &mac_address).await;
-    let id = q.id.as_deref().unwrap_or("");
-    let detail = xtream::fetch_vod_info(&state.http, &auth, id).await;
+    if !auth.authenticated {
+        return Json(serde_json::json!({ "detail": Value::Null }));
+    }
+    let ckey = format!("{}:{}", catalog_cache_key(&auth), id);
+    if let Some(cached) = state.vod_info_cache.get(&ckey).await {
+        return Json(serde_json::json!({ "detail": cached }));
+    }
+    let detail = xtream::fetch_vod_info(&state.http, &auth, &id).await;
+    if detail.is_some() {
+        state.vod_info_cache.insert(ckey, detail.clone()).await;
+    }
     Json(serde_json::json!({ "detail": detail }))
 }
 
@@ -518,9 +531,22 @@ pub async fn get_series_info(
     Query(q): Query<MsxQuery>,
 ) -> Json<Value> {
     let mac_address = mac::resolve_persistent_mac(&headers, q.device_id.as_deref());
+    let id = q.id.as_deref().unwrap_or("").trim().to_string();
+    if id.is_empty() {
+        return Json(serde_json::json!({ "detail": Value::Null }));
+    }
     let auth = resolve_auth(&state, &headers, &mac_address).await;
-    let id = q.id.as_deref().unwrap_or("");
-    let detail = xtream::fetch_series_info(&state.http, &auth, id).await;
+    if !auth.authenticated {
+        return Json(serde_json::json!({ "detail": Value::Null }));
+    }
+    let ckey = format!("{}:{}", catalog_cache_key(&auth), id);
+    if let Some(cached) = state.series_info_cache.get(&ckey).await {
+        return Json(serde_json::json!({ "detail": cached }));
+    }
+    let detail = xtream::fetch_series_info(&state.http, &auth, &id).await;
+    if detail.is_some() {
+        state.series_info_cache.insert(ckey, detail.clone()).await;
+    }
     Json(serde_json::json!({ "detail": detail }))
 }
 

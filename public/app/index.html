@@ -1113,6 +1113,11 @@ function savePlaybackProgress(timeSec, durSec, forceCloud) {
   var map = loadProgressMap();
   map[key] = { time: Math.floor(timeSec), duration: Math.floor(dur), completed: completed, updated: Date.now() };
   try { localStorage.setItem("pm_progress", JSON.stringify(map)); } catch (_) {}
+  var mediaPoster = (m.type === "vod" && state.currentVodItem) ? (state.currentVodItem.poster || "") : ((m.type === "episode" && state.seriesDetail) ? (state.seriesDetail.cover || state.seriesDetail.poster || "") : "");
+  var mediaTitle = (m.type === "episode" && state.seriesDetail) ? state.seriesDetail.title : (m.title || "");
+  if (mediaTitle) map[key].title = mediaTitle;
+  if (mediaPoster) map[key].poster = mediaPoster;
+  try { localStorage.setItem("pm_progress", JSON.stringify(map)); } catch (_) {}
   if (forceCloud && state.data && state.data.account && state.data.account.username) {
     fetch("/api/app/progress?profile_id=" + encodeURIComponent(state.data.account.username), {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -1121,6 +1126,8 @@ function savePlaybackProgress(timeSec, durSec, forceCloud) {
         stream_id: m.type === "episode" ? (Number(m.series_id) || m.series_id) : (Number(m.id) || m.id),
         series_id: m.series_id ? (Number(m.series_id) || m.series_id) : 0,
         stream_type: m.type === "episode" ? "series" : (m.type === "vod" ? "movie" : m.type),
+        title: mediaTitle,
+        poster: mediaPoster,
         season_num: m.season ? (Number(m.season) || 1) : 0,
         episode_num: m.episode_num ? (Number(m.episode_num) || 1) : 0,
         current_time: Math.floor(timeSec),
@@ -1135,20 +1142,29 @@ function savePlaybackProgress(timeSec, durSec, forceCloud) {
 function pushHistory(m) {
   state.currentMedia = m;
   var sid = String(m.id);
-  state.history = [{ type: m.type, id: sid, title: m.title }].concat(state.history.filter(function (x) { return !(x.type === m.type && String(x.id) === sid); })).slice(0, 60);
+  var histPoster = m.poster || ((m.type === "vod" && state.currentVodItem) ? (state.currentVodItem.poster || "") : ((m.type === "series" && state.seriesDetail) ? (state.seriesDetail.cover || state.seriesDetail.poster || "") : ""));
+  state.history = [{ type: m.type, id: sid, title: m.title, poster: histPoster, updated: Date.now() }].concat(state.history.filter(function (x) { return !(x.type === m.type && String(x.id) === sid); })).slice(0, 60);
   localStorage.setItem("pm_hist", JSON.stringify(state.history));
   if (state.data && state.data.account && state.data.account.username) {
-    fetch("/api/app/progress?profile_id=" + encodeURIComponent(state.data.account.username), {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        profile_id: state.data.account.username,
-        stream_id: Number(m.id) || m.id,
-        stream_type: (m.type === "vod" ? "movie" : m.type),
-        current_time: 1,
-        duration: 0,
-        device: "Play Max"
-      })
-    }).catch(function () {});
+    var pMap = loadProgressMap();
+    var hasExisting = (m.type === "vod" && pMap["vod:" + sid] && pMap["vod:" + sid].time > 5) ||
+      (m.type === "series" && Object.keys(pMap).some(function (k) { return k.indexOf("ep:" + sid + ":") === 0 && pMap[k] && pMap[k].time > 5; }));
+    if (!hasExisting) {
+      fetch("/api/app/progress?profile_id=" + encodeURIComponent(state.data.account.username), {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          profile_id: state.data.account.username,
+          stream_id: Number(m.id) || m.id,
+          series_id: m.type === "series" ? (Number(m.id) || m.id) : 0,
+          stream_type: (m.type === "vod" ? "movie" : m.type),
+          title: m.title || "",
+          poster: histPoster,
+          current_time: 1,
+          duration: 0,
+          device: "Play Max"
+        })
+      }).catch(function () {});
+    }
   }
 }
 
@@ -1511,35 +1527,56 @@ async function bootstrap(forceRefresh) {
           localStorage.setItem("pm_favs", JSON.stringify(state.favorites));
         }
       }).catch(function () {});
-      fetch("/api/app/progress?profile_id=" + u).then(function (r) { return r.json(); }).then(function (pd) {
+      fetch("/api/app/progress?profile_id=" + u, { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (pd) {
         var arr = (pd && Array.isArray(pd.data)) ? pd.data : ((pd && Array.isArray(pd.items)) ? pd.items : []);
+        var parseTs = function (val) {
+          if (typeof val === "number" && isFinite(val)) return val < 1e12 ? val * 1000 : val;
+          if (val) {
+            var n = Number(val);
+            if (isFinite(n) && n > 0) return n < 1e12 ? n * 1000 : n;
+            return Date.parse(val) || 0;
+          }
+          return 0;
+        };
+        arr.sort(function (a, b) { return parseTs(b.updated_at) - parseTs(a.updated_at); });
         var pMap = loadProgressMap();
+        var serverHist = [];
         arr.forEach(function (it) {
           var sid = it.series_id && Number(it.series_id) > 0 ? String(it.series_id) : String(it.stream_id || it.item_id || "");
           if (!sid || sid === "0") return;
           var st = String(it.stream_type || it.item_type || "movie").toLowerCase();
-          var tp = st === "live" ? "live" : ((it.series_id > 0 || st.indexOf("seri") !== -1 || it.season_num > 0) ? "series" : "vod");
-          if (!state.history.some(function (h) { return h.type === tp && String(h.id) === sid; })) {
-            state.history.push({ type: tp, id: sid, title: it.title || "" });
+          var tp = st === "live" ? "live" : ((Number(it.series_id || 0) > 0 || st.indexOf("seri") !== -1 || Number(it.season_num || 0) > 0) ? "series" : "vod");
+          var upd = parseTs(it.updated_at) || Date.now();
+          if (!serverHist.some(function (h) { return h.type === tp && String(h.id) === sid; })) {
+            serverHist.push({ type: tp, id: sid, title: it.title || "", poster: it.poster || "", updated: upd });
           }
           var norm = normalizeProgressSec(it.current_time || 0, it.duration || 0);
           var comp = !!it.completed || (norm.duration > 10 && norm.time / norm.duration >= 0.92);
-          var upd = it.updated_at ? (Date.parse(it.updated_at) || 0) : 0;
-          if (tp === "vod" && norm.time >= 15) {
+          if (tp === "vod" && norm.time >= 5) {
             var vk = "vod:" + sid;
             if (!pMap[vk] || (pMap[vk].updated || 0) <= upd) {
-              pMap[vk] = { time: norm.time, duration: norm.duration, completed: comp, updated: upd };
+              pMap[vk] = { time: norm.time, duration: norm.duration, completed: comp, updated: upd, title: it.title || (pMap[vk] && pMap[vk].title) || "", poster: it.poster || (pMap[vk] && pMap[vk].poster) || "" };
             }
-          } else if (tp === "series" && norm.time >= 15 && Number(it.season_num || 0) > 0 && Number(it.episode_num || 0) > 0) {
+          } else if (tp === "series" && norm.time >= 5 && Number(it.season_num || 0) > 0 && Number(it.episode_num || 0) > 0) {
             var ek = "ep:" + sid + ":" + String(it.season_num) + ":" + String(it.episode_num);
             if (!pMap[ek] || (pMap[ek].updated || 0) <= upd) {
-              pMap[ek] = { time: norm.time, duration: norm.duration, completed: comp, updated: upd };
+              pMap[ek] = { time: norm.time, duration: norm.duration, completed: comp, updated: upd, title: it.title || (pMap[ek] && pMap[ek].title) || "", poster: it.poster || (pMap[ek] && pMap[ek].poster) || "" };
             }
           }
         });
+        var mergedHist = serverHist.slice();
+        (state.history || []).forEach(function (lh) {
+          if (!mergedHist.some(function (sh) { return sh.type === lh.type && String(sh.id) === String(lh.id); })) {
+            mergedHist.push(lh);
+          }
+        });
+        mergedHist.sort(function (a, b) { return (b.updated || 0) - (a.updated || 0); });
+        state.history = mergedHist.slice(0, 60);
         try { localStorage.setItem("pm_progress", JSON.stringify(pMap)); } catch (_) {}
-        localStorage.setItem("pm_hist", JSON.stringify(state.history.slice(0, 60)));
+        localStorage.setItem("pm_hist", JSON.stringify(state.history));
         renderContinueWatchingStrip();
+        var act = document.querySelector(".view.active");
+        if (act && act.id === "view-history") renderHistoryHub();
       }).catch(function () {});
     }
     renderHomeView();
@@ -1621,16 +1658,18 @@ function renderContinueWatchingStrip() {
 
   Object.keys(pMap).forEach(function (k) {
     var prog = pMap[k];
-    if (!prog || prog.completed || !prog.time || prog.time < 15) return;
+    if (!prog || prog.completed || !prog.time || prog.time < 5) return;
     if (k.indexOf("vod:") === 0) {
       var vid = k.slice(4);
-      var vIdx = vods.findIndex(function (v) { return String(v.id) === vid; });
-      if (vIdx !== -1) {
-        var v = vods[vIdx];
+      var v = vods.find(function (x) { return String(x.id) === vid; });
+      var hVod = !v ? (state.history || []).find(function (h) { return h.type === "vod" && String(h.id) === vid; }) : null;
+      var vTitle = (v && v.title) || prog.title || (hVod && hVod.title) || "";
+      if (v || vTitle) {
         var pct = prog.duration > 0 ? Math.min(98, Math.max(4, Math.round((prog.time / prog.duration) * 100))) : 15;
         items.push({
-          type: "vod", id: vid, title: v.title, poster: v.poster || "/assets/bg.svg",
-          quality: v.quality || "HD", pct: pct, sub: "Parou em " + formatTime(prog.time),
+          type: "vod", id: vid, title: vTitle || ("Filme #" + vid),
+          poster: (v && v.poster) || prog.poster || (hVod && hVod.poster) || "/assets/bg.svg",
+          quality: (v && v.quality) || "HD", pct: pct, sub: "Parou em " + formatTime(prog.time),
           updated: prog.updated || 0
         });
       }
@@ -1640,13 +1679,15 @@ function renderContinueWatchingStrip() {
         var sid = parts[1], sn = parts[2], en = parts[3];
         var prev = seenSeries[sid];
         if (!prev || (prog.updated || 0) > prev.updated) {
-          var sIdx = series.findIndex(function (s) { return String(s.id) === sid; });
-          if (sIdx !== -1) {
-            var s = series[sIdx];
+          var s = series.find(function (x) { return String(x.id) === sid; });
+          var hSer = !s ? (state.history || []).find(function (h) { return h.type === "series" && String(h.id) === sid; }) : null;
+          var sTitle = (s && s.title) || prog.title || (hSer && hSer.title) || "";
+          if (s || sTitle) {
             var spct = prog.duration > 0 ? Math.min(98, Math.max(4, Math.round((prog.time / prog.duration) * 100))) : 15;
             seenSeries[sid] = {
-              type: "series", id: sid, title: s.title, poster: s.cover || s.poster || "/assets/bg.svg",
-              quality: s.quality || "HD", pct: spct, sub: "T" + sn + " E" + en + " • " + formatTime(prog.time),
+              type: "series", id: sid, title: sTitle || ("Série #" + sid),
+              poster: (s && (s.cover || s.poster)) || prog.poster || (hSer && hSer.poster) || "/assets/bg.svg",
+              quality: (s && s.quality) || "HD", pct: spct, sub: "T" + sn + " E" + en + " • " + formatTime(prog.time),
               updated: prog.updated || 0
             };
           }
@@ -1697,6 +1738,13 @@ function openMediaById(type, id, returnView) {
     if (vIdx !== -1) {
       window._filteredVods = vods;
       openVodPlayer(vIdx);
+    } else if (!_catalogLoaded.vod) {
+      showToast("⏳ Carregando detalhes do filme...");
+      ensureCatalog("vod").then(function () {
+        var list = (state.data && state.data.vods) || [];
+        var idx = list.findIndex(function (v) { return String(v.id) === String(id); });
+        if (idx !== -1) { window._filteredVods = list; openVodPlayer(idx); }
+      });
     }
   } else if (type === "series") {
     var series = state.data.series || [];
@@ -1704,6 +1752,13 @@ function openMediaById(type, id, returnView) {
     if (sIdx !== -1) {
       window._filteredSeries = series;
       openSeriesDetail(sIdx);
+    } else if (!_catalogLoaded.series) {
+      showToast("⏳ Carregando detalhes da série...");
+      ensureCatalog("series").then(function () {
+        var list = (state.data && state.data.series) || [];
+        var idx = list.findIndex(function (s) { return String(s.id) === String(id); });
+        if (idx !== -1) { window._filteredSeries = list; openSeriesDetail(idx); }
+      });
     }
   } else if (type === "live") {
     var chs = state.data.channels || [];
@@ -1715,6 +1770,18 @@ function openMediaById(type, id, returnView) {
       state.broadcastersFilter = "";
       window._filteredChannels = chs;
       playChannel(cIdx, true);
+    } else if (!_catalogLoaded.live) {
+      showToast("⏳ Carregando canal...");
+      ensureCatalog("live").then(function () {
+        var list = (state.data && state.data.channels) || [];
+        var idx = list.findIndex(function (c) {
+          return String(c.id) === String(id) || (c.variants || []).some(function (v) { return String(v.id) === String(id); });
+        });
+        if (idx !== -1) {
+          state.activeCat = "all"; state.broadcastersFilter = "";
+          window._filteredChannels = list; playChannel(idx, true);
+        }
+      });
     }
   }
 }
@@ -2186,6 +2253,7 @@ function playStreamInElement(video, hud, qPill, sources, idx, title, isLive) {
       }
     });
   } else {
+    video.preload = "auto";
     video.src = src;
     video.onplaying = function () {
       if (video.videoHeight) qPill.textContent = video.videoHeight + "p";
@@ -2371,9 +2439,14 @@ async function openVodPlayer(idx) {
   syncFavoriteButtonsUI();
   showView("detail");
 
+  window._vodDetailCache = window._vodDetailCache || {};
   try {
-    var r = await fetch("/api/app/vod-info?device_id=" + encodeURIComponent(state.data.mac) + "&id=" + encodeURIComponent(v.id));
-    var res = await r.json();
+    var res = window._vodDetailCache[String(v.id)];
+    if (!res) {
+      var r = await fetch("/api/app/vod-info?device_id=" + encodeURIComponent(state.data.mac) + "&id=" + encodeURIComponent(v.id));
+      res = await r.json();
+      if (res && res.detail) window._vodDetailCache[String(v.id)] = res;
+    }
     if (res && res.detail) {
       var dt = res.detail;
       document.getElementById("detailMeta").textContent = [dt.release_date, dt.genre, dt.duration, dt.rating ? ("Nota " + dt.rating) : "", v.quality].filter(Boolean).join("  •  ");
@@ -2638,9 +2711,14 @@ async function openSeriesDetail(idx) {
   syncFavoriteButtonsUI();
   showView("detail");
 
+  window._seriesDetailCache = window._seriesDetailCache || {};
   try {
-    var r = await fetch("/api/app/series-info?device_id=" + encodeURIComponent(state.data.mac) + "&id=" + encodeURIComponent(s.id));
-    var res = await r.json();
+    var res = window._seriesDetailCache[String(s.id)];
+    if (!res) {
+      var r = await fetch("/api/app/series-info?device_id=" + encodeURIComponent(state.data.mac) + "&id=" + encodeURIComponent(s.id));
+      res = await r.json();
+      if (res && res.detail) window._seriesDetailCache[String(s.id)] = res;
+    }
     if (res && res.detail) {
       var dt = res.detail;
       state.seriesDetail = dt;
@@ -2909,9 +2987,11 @@ function renderHistoryHub() {
     } else if (h.type === "vod") {
       var v = (state.data.vods || []).find(function (x) { return String(x.id) === String(h.id); });
       if (v) vodList.push(v);
+      else if (h.title) vodList.push({ id: h.id, title: h.title, poster: h.poster || "", quality: "HD" });
     } else if (h.type === "series") {
       var s = (state.data.series || []).find(function (x) { return String(x.id) === String(h.id); });
       if (s) seriesList.push(s);
+      else if (h.title) seriesList.push({ id: h.id, title: h.title, cover: h.poster || "", poster: h.poster || "", quality: "HD" });
     }
   });
 

@@ -2,6 +2,23 @@
 
 Todas as mudanças notáveis do projeto **PlayMax TVMSX** serão documentadas neste arquivo.
 
+## [9.0.5] - 27/12/2026
+
+### Corrigido
+- **IP Real do Cliente no CDN Proxy (`src/routes/proxy.rs`)**: `/proxy/stream` passa a responder com `HTTP 302 Found` direto para a origem (com upgrade automático `http://` → `https://` em requisições HTTPS sem porta explícita, preservando `mode=relay` como fallback), impedindo que conexões nativas MSX (`Play Max - Celular/Tablet` / Smart TV) passem pelo IP do `SRV01BR` (`82.38.28.209`) e garantindo `302 Direto` com o IP real do cliente no `pw-br.ricpro.top`.
+- **Sincronização de Histórico e Continuar Assistindo (`public/app/index.html`)**:
+  - Corrigido o parse de `updated_at` numérico (epoch ms retornado pelo `Painel Unificado`), que antes falhava com `Date.parse(...) -> NaN -> 0` e impedia a ordenação e sobrescrita por progresso de outros dispositivos.
+  - Enviados `title` e `poster` em `savePlaybackProgress` e `pushHistory`, evitando sobrescrever `current_time` para `1` quando já existe progresso salvo (`> 5s`).
+  - Adicionado fallback de título/pôster em `renderContinueWatchingStrip()`, `renderHistoryHub()` e carregamento lazy em `openMediaById()` quando o catálogo ainda estiver em modo parcial (`24` itens iniciais).
+
+### Melhorado
+- **Abertura Rápida de Filmes e Séries (`src/state.rs`, `src/routes/msx.rs`, `public/app/index.html`)**:
+  - Adicionados caches Moka em memória (`vod_info_cache` e `series_info_cache`, TTL de 30 min) no backend para `/api/app/vod-info` e `/api/app/series-info`.
+  - Adicionado cache em memória no frontend (`_vodDetailCache`, `_seriesDetailCache`) e `video.preload = "auto"` para streams MP4/MKV diretos.
+
+### 📊 Métricas de Código
+- **Total**: **8.137 linhas** de código em **27 arquivos-fonte** (`21` `.rs` · `4` `.html` · `1` `.toml` · `1` `.yml`).
+
 ## [9.0.4] - 26/12/2026
 
 ### Adicionado

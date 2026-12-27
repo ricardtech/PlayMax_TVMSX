@@ -11,7 +11,7 @@ use crate::config::AppConfig;
 use crate::services::apifut::ApiFutJogo;
 use crate::services::painel_client::PainelAuthSession;
 use crate::services::traffic::TrafficTracker;
-use crate::services::xtream::{CategoryItem, ChannelItem, EpgProgramItem, SeriesItem, VodItem};
+use crate::services::xtream::{CategoryItem, ChannelItem, EpgProgramItem, SeriesDetail, SeriesItem, VodDetail, VodItem};
 
 /// Wrapper para suporte a Stale-While-Revalidate (SWR): mantém o dado disponível
 /// em RAM por até 4h e renova em segundo plano quando ultrapassa o `soft_ttl`.
@@ -59,6 +59,8 @@ pub struct AppState {
     pub series_cache: Cache<String, CachedEntry<(Vec<CategoryItem>, Vec<SeriesItem>)>>,
     pub sports_cache: Cache<String, CachedEntry<Vec<ApiFutJogo>>>,
     pub epg_cache: Cache<String, Vec<EpgProgramItem>>,
+    pub vod_info_cache: Cache<String, Option<VodDetail>>,
+    pub series_info_cache: Cache<String, Option<SeriesDetail>>,
     pub refreshing_keys: Mutex<HashSet<String>>,
     pub shortlinks: RwLock<HashMap<String, ShortLink>>,
 }
@@ -103,6 +105,16 @@ impl AppState {
             .time_to_live(Duration::from_secs(60))
             .build();
 
+        let vod_info_cache = Cache::builder()
+            .max_capacity(2_000)
+            .time_to_live(Duration::from_secs(1_800))
+            .build();
+
+        let series_info_cache = Cache::builder()
+            .max_capacity(2_000)
+            .time_to_live(Duration::from_secs(1_800))
+            .build();
+
         let initial_links = load_shortlinks(&config.shortener_storage_path).await;
 
         Arc::new(Self {
@@ -115,6 +127,8 @@ impl AppState {
             series_cache,
             sports_cache,
             epg_cache,
+            vod_info_cache,
+            series_info_cache,
             refreshing_keys: Mutex::new(HashSet::new()),
             shortlinks: RwLock::new(initial_links),
         })

@@ -1,4 +1,4 @@
-# Documentação Técnica Completa — PlayMax TVMSX (`v9.0.3`)
+# Documentação Técnica Completa — PlayMax TVMSX (`v9.0.5`)
 
 > **Coração Técnico Oficial do Projeto**: este documento concentra toda a arquitetura, esqueleto completo de arquivos, módulos, rotas, serviços, variáveis de ambiente, regras anti-bot, player, proporções Smart TV, controle remoto universal, causas raiz históricas e métricas do **PlayMax TVMSX**, permitindo diagnosticar e corrigir qualquer ponto em minutos sem vasculhar o código-fonte.
 
@@ -444,3 +444,19 @@ Varredura realizada sobre todos os **220 crates** do `Cargo.lock` via **OSV / Ru
 
 - **Conexão direta ao CDN Proxy (`public/app/index.html`)**: `playStreamInElement` prioriza a URL direta do stream (promovendo `http://` → `https://` em HTTPS) para preservar o IP real do cliente no CDN Proxy (`302 Direto`) sem trafegar vídeo pelo `SRV01BR`.
 - **Telemetria Aptabase (`src/routes/telemetry.rs`, `public/app/index.html`)**: mapeamento e disparo do evento `Acesso Bloqueado pelo CDN Proxy` em respostas `401`/`403`/`404`/`423`/`451`.
+
+---
+
+## Atualização Técnica `v9.0.5` (27/12/2026)
+
+### 1. Causa Raiz e Correção — IP do `SRV01BR` no CDN Proxy (`src/routes/proxy.rs`)
+- **Causa Raiz**: Ações nativas MSX geradas por `msx_builder.rs` (`build_proxy_play_action`) apontavam para `/proxy/stream`, e `stream_proxy` realizava `state.http.get(candidate)` a partir do `SRV01BR` (`82.38.28.209`) antes de transmitir bytes, fazendo o `CDNProxy_Rust` enxergar o IP do servidor e adicionando latência na abertura de VOD/Séries.
+- **Solução**: `stream_proxy` agora retorna imediatamente `HTTP 302 Found` (`Location` apontando para o stream direto, com upgrade `http://` → `https://` quando a requisição chega via HTTPS e sem porta explícita), sem realizar `GET` prévio no `SRV01BR` (mantendo `?mode=relay` apenas para fallback explícito).
+
+### 2. Causa Raiz e Correção — Sincronização de Histórico e Continuar Assistindo (`public/app/index.html`)
+- **Causa Raiz**: O `Painel Unificado` (`/api/v2/progress`) retorna `updated_at` em milissegundos Unix (número), mas `bootstrap()` usava `Date.parse(it.updated_at)` que retornava `NaN` (`0`). Além disso, `pushHistory` enviava `current_time: 1` sobrescrevendo progresso ativo, e itens fora dos 24 iniciais (`partial: true`) eram ignorados até o prefetch concluir.
+- **Solução**: Parser numérico/ISO unificado (`parseTs`), envio de `title` e `poster` no POST de progresso, guarda em `pushHistory` para não zerar `current_time > 5s`, fallback visual com metadados salvos em `renderContinueWatchingStrip` / `renderHistoryHub` e carregamento sob demanda em `openMediaById`.
+
+### 3. Performance — Cache de Detalhes VOD/Séries (`src/state.rs`, `src/routes/msx.rs`, `public/app/index.html`)
+- **Backend**: Adicionados `vod_info_cache` e `series_info_cache` (`Moka`, capacidade `2.000`, TTL `1.800s`) em `AppState`, consultados por `get_vod_info` e `get_series_info`.
+- **Frontend**: Cache em sessão (`_vodDetailCache`, `_seriesDetailCache`) e `video.preload = "auto"` em `playStreamInElement`.

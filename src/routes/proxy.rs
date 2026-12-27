@@ -19,6 +19,7 @@ pub struct ProxyStreamQuery {
     pub backups: Option<String>,
     pub title: Option<String>,
     pub device_id: Option<String>,
+    pub mode: Option<String>,
 }
 
 struct ActiveStreamGuard {
@@ -55,6 +56,33 @@ pub async fn stream_proxy(
             Json(json!({ "error": "URL de stream inválida ou bloqueada" })),
         )
             .into_response();
+    }
+
+    if q.mode.as_deref() != Some("relay") {
+        let primary = &candidates[0];
+        let is_https_req = req_headers
+            .get("x-forwarded-proto")
+            .and_then(|v| v.to_str().ok())
+            .is_some_and(|p| p.eq_ignore_ascii_case("https"))
+            || state.config.public_msx_url.starts_with("https://");
+        let target = if is_https_req {
+            if let Ok(mut parsed) = reqwest::Url::parse(primary) {
+                if parsed.scheme() == "http" && parsed.port().is_none() {
+                    let _ = parsed.set_scheme("https");
+                }
+                parsed.to_string()
+            } else {
+                primary.clone()
+            }
+        } else {
+            primary.clone()
+        };
+        let mut out_headers = HeaderMap::new();
+        if let Ok(loc) = target.parse() {
+            out_headers.insert(header::LOCATION, loc);
+        }
+        out_headers.insert(header::CACHE_CONTROL, "no-store".parse().unwrap());
+        return (StatusCode::FOUND, out_headers).into_response();
     }
 
     let max_attempts = state.config.stream_failover_retries.max(1) + 1;
