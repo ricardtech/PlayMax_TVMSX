@@ -1,12 +1,40 @@
 (function () {
   "use strict";
 
-  var APP_VERSION = "10.0.0";
+  var APP_VERSION = "10.0.2";
   var qs = new URLSearchParams(window.location.search || "");
   var deviceIdParam = qs.get("device_id") || "";
   if (!deviceIdParam) {
     try { deviceIdParam = localStorage.getItem("pm_device_mac") || ""; } catch (_) {}
   }
+
+  if (!Element.prototype.matches) {
+    Element.prototype.matches = Element.prototype.msMatchesSelector || Element.prototype.webkitMatchesSelector;
+  }
+  if (!Element.prototype.closest) {
+    Element.prototype.closest = function (s) {
+      var el = this;
+      do {
+        if (el.matches && el.matches(s)) return el;
+        el = el.parentElement || el.parentNode;
+      } while (el !== null && el.nodeType === 1);
+      return null;
+    };
+  }
+
+  var ICONS = {
+    home: '<svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg>',
+    live: '<svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><polyline points="17 2 12 7 7 2"/></svg>',
+    vod: '<svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="2" y1="9" x2="22" y2="9"/><line x1="7" y1="4" x2="9" y2="9"/><line x1="15" y1="4" x2="17" y2="9"/></svg>',
+    series: '<svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="4" x2="7" y2="20"/><line x1="17" y1="4" x2="17" y2="20"/><line x1="3" y1="12" x2="21" y2="12"/></svg>',
+    sports: '<svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polygon points="12 7 16 10 14.5 15 9.5 15 8 10"/></svg>',
+    favorites: '<svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.7 5.8 21 7 14.1 2 9.3 8.9 8.3"/></svg>',
+    history: '<svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>',
+    search: '<svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
+    settings: '<svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+    play: '<svg class="ico-svg" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>',
+    pause: '<svg class="ico-svg" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>'
+  };
 
   var NAV = [
     { id: "home", ic: "⌂", label: "Início" },
@@ -641,9 +669,11 @@
           var prev = seenSeries[sid];
           if (!prev || (e.updated || 0) > prev.updated) {
             var s = findSeries(sid);
+            var realTitle = (s && s.title) || (e.title && e.title.indexOf("Série #") !== 0 ? e.title : "");
+            if (!realTitle) return;
             seenSeries[sid] = {
               type: "series", id: sid,
-              title: (s && s.title) || e.title || ("Série #" + sid),
+              title: realTitle,
               img: (s && (s.cover || s.poster)) || e.poster || "",
               quality: (s && s.quality) || "HD",
               sub: "T" + sn + " E" + en + " · " + fmtTime(e.time),
@@ -677,12 +707,13 @@
     var html = "";
     NAV.forEach(function (n) {
       html += '<button class="nav-item focusable ' + (S.screen === n.id ? "active" : "") + '" data-nav="' + n.id + '" data-key="nav-' + n.id + '">' +
-        '<span class="ic">' + n.ic + '</span><span>' + n.label + '</span></button>';
+        (ICONS[n.id] || '') + '<span>' + n.label + '</span></button>';
     });
     $("nav").innerHTML = html;
   }
 
   function setScreen(id) {
+    if (id !== "home") pushNavGuard();
     S.screen = id;
     if (id === "live" && !S.liveRestored && S.lastChannel && S.lastChannel.category_id) {
       S.liveRestored = true;
@@ -832,11 +863,16 @@
     var chHtml = list.slice(0, 180).map(function (c, i) {
       var isLast = S.lastChannel && (String(c.id) === String(S.lastChannel.id) || (c.variants || []).some(function (v) { return String(v.id) === String(S.lastChannel.id); }));
       var isSel = activeCh && String(activeCh.id) === String(c.id);
-      var qTags = (c.variants && c.variants.length)
-        ? c.variants.map(function (v) { return '<span class="pill ' + qualityClass(v.quality) + '">' + esc(v.quality || "HD") + '</span>'; }).join("")
-        : '<span class="pill ' + qualityClass(c.quality) + '">' + esc(c.quality || "HD") + '</span>';
+      var seenQ = {};
+      var uniqQ = [];
+      var rawQ = (c.variants && c.variants.length) ? c.variants.map(function (v) { return v.quality || "HD"; }) : [c.quality || "HD"];
+      rawQ.forEach(function (ql) {
+        var normQ = String(ql || "HD").toUpperCase();
+        if (!seenQ[normQ]) { seenQ[normQ] = true; uniqQ.push(normQ); }
+      });
+      var qTags = uniqQ.map(function (ql) { return '<span class="pill ' + qualityClass(ql) + '">' + esc(ql) + '</span>'; }).join("");
       var logoImg = c.logo ? '<img loading="lazy" src="' + esc(c.logo) + '" alt="" onerror="this.style.display=\'none\'" />' : "";
-      return '<button class="ch-item focusable ' + (isLast ? "last" : "") + ' ' + (isSel ? "active" : "") + '" data-select-channel="' + esc(c.id) + '" data-key="lch-' + i + '">' +
+      return '<button class="ch-item focusable ' + (isLast ? "last" : "") + ' ' + (isSel ? "active" : "") + '" data-select-channel="' + esc(c.id) + '" data-play-channel="' + esc(c.id) + '" data-key="lch-' + i + '">' +
         '<span class="logo">' + logoImg + esc(initials(c.name)) + '</span>' +
         '<span class="ch-main"><span class="nm">' + esc(c.name) + '</span><span class="epgline">' + esc(catName(d.live_categories, c.category_id) || "TV ao Vivo") + '</span></span>' +
         '<span class="tags">' + (isLast ? '<span class="pill gold">ÚLTIMO</span>' : "") + qTags + '</span></button>';
@@ -1094,7 +1130,7 @@
     var sers = q ? (d.series || []).filter(function (s) { return compactText(s.title).indexOf(q) !== -1; }).slice(0, 20) : [];
 
     var html = '<h1>Buscar</h1><div class="sub">Pesquise em canais, filmes e séries simultaneamente.</div>' +
-      '<div class="search-box"><span>🔍</span><input id="searchInput" class="focusable" data-key="search-input" type="text" placeholder="Digite o nome do canal, filme ou série…" value="' + esc(S.searchQuery) + '" />' +
+      '<div class="search-box">' + ICONS.search + '<input id="searchInput" class="focusable" data-key="search-input" type="text" placeholder="Digite o nome do canal, filme ou série…" value="' + esc(S.searchQuery) + '" />' +
       (S.searchQuery ? '<button class="btn ghost focusable" data-click="clear-search" data-key="search-clear">Limpar</button>' : "") + '</div>';
 
     if (!q) {
@@ -1363,6 +1399,7 @@
   }
 
   function openPlayer(meta, sources, fromStart) {
+    pushNavGuard();
     destroyVideo();
     S.player.open = true;
     S.player.meta = meta;
@@ -1382,7 +1419,7 @@
     $("pState").textContent = "Conectando…";
     $("pQuality").textContent = meta.quality || "HD";
     $("pTraffic").textContent = "0.0 Mbps";
-    $("pPlayBtn").textContent = "⏸ Pausar";
+    $("pPlayBtn").innerHTML = ICONS.pause + " Pausar";
     $("pSpeedBtn").textContent = "1x";
     showOsd();
 
@@ -1444,7 +1481,7 @@
       S.player.playing = true;
       $("player").classList.add("playing-real");
       $("pState").textContent = "";
-      $("pPlayBtn").textContent = "⏸ Pausar";
+      $("pPlayBtn").innerHTML = ICONS.pause + " Pausar";
       if (v.videoHeight) {
         var hq = v.videoHeight >= 2000 ? "4K" : (v.videoHeight >= 1000 ? "FHD" : (v.videoHeight >= 700 ? "HD" : "SD"));
         $("pQuality").textContent = hq;
@@ -1649,6 +1686,12 @@
     el.classList.add("focused");
     try { el.focus(); } catch (_) {}
     try { el.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (_) {}
+    if (S.screen === "live" && el.dataset && el.dataset.selectChannel && String(S.activeChannelId) !== String(el.dataset.selectChannel)) {
+      S.activeChannelId = el.dataset.selectChannel;
+      document.querySelectorAll(".ch-item.active").forEach(function (x) { x.classList.remove("active"); });
+      el.classList.add("active");
+      renderLiveDetailPane(findChannel(S.activeChannelId));
+    }
   }
 
   function focusFirst() {
@@ -1682,18 +1725,54 @@
       var score = primary + ortho * 2.5;
       if (score < bestScore) { bestScore = score; best = el; }
     });
-    if (best) focusEl(best);
+    if (best) {
+      focusEl(best);
+      if (dir === "up" && !S.player.open && !S.modal && S.screen === "home") {
+        var viewEl = $("view");
+        if (viewEl && viewEl.contains(best)) {
+          var aboveInView = false;
+          var br = best.getBoundingClientRect();
+          list.forEach(function (other) {
+            if (other !== best && viewEl.contains(other)) {
+              var or = other.getBoundingClientRect();
+              if (or.top + or.height / 2 < br.top - 10) aboveInView = true;
+            }
+          });
+          if (!aboveInView) viewEl.scrollTop = 0;
+        }
+      }
+    } else if (dir === "up" && !S.player.open && !S.modal && S.screen === "home") {
+      var vTop = $("view");
+      if (vTop) vTop.scrollTop = 0;
+    }
+  }
+
+  function pushNavGuard() {
+    try {
+      if (window.history && window.history.pushState) {
+        window.history.pushState({ pm: 1 }, "", window.location.href);
+      }
+    } catch (_) {}
   }
 
   function handleBack() {
     if (S.player.open) {
       if (S.player.drawerOpen) { togglePlayerDrawer(S.player.drawerKind); return; }
       closePlayer();
-      return;
+      return true;
     }
-    if (S.modal) { closeModal(); return; }
-    if (S.screen !== "home") { setScreen("home"); }
+    if (S.modal) { closeModal(); return true; }
+    if (S.screen !== "home") { setScreen("home"); return true; }
+    return false;
   }
+
+  window.addEventListener("popstate", function () {
+    if (handleBack()) {
+      pushNavGuard();
+    } else {
+      pushNavGuard();
+    }
+  });
 
   document.addEventListener("click", function (ev) {
     var t = ev.target && ev.target.closest ? ev.target.closest(".focusable, [data-nav], [data-click], [data-play-channel], [data-select-channel], [data-open-vod], [data-open-series], [data-play-vod], [data-play-ep], [data-play-game], [data-fav-toggle], [data-player-action], [data-live-cat], [data-vod-cat], [data-series-cat], [data-modal-season]") : null;
@@ -1705,6 +1784,10 @@
     if (t.dataset.liveCat) { S.selectedCat.live = t.dataset.liveCat; renderLive(); focusFirst(); return; }
     if (t.dataset.vodCat) { S.selectedCat.vod = t.dataset.vodCat; S.vodLimit = 60; renderVod(); focusFirst(); return; }
     if (t.dataset.seriesCat) { S.selectedCat.series = t.dataset.seriesCat; S.seriesLimit = 60; renderSeries(); focusFirst(); return; }
+    if (t.dataset.playChannel) {
+      if (t.dataset.selectChannel) S.activeChannelId = t.dataset.selectChannel;
+      return playChannelById(t.dataset.playChannel);
+    }
     if (t.dataset.selectChannel) {
       S.activeChannelId = t.dataset.selectChannel;
       document.querySelectorAll(".ch-item.active").forEach(function (x) { x.classList.remove("active"); });
@@ -1712,7 +1795,6 @@
       renderLiveDetailPane(findChannel(S.activeChannelId));
       return;
     }
-    if (t.dataset.playChannel) return playChannelById(t.dataset.playChannel);
     if (t.dataset.openVod) return openVodModal(t.dataset.openVod);
     if (t.dataset.openSeries) return openSeriesModal(t.dataset.openSeries);
     if (t.dataset.playVod) return playVodById(t.dataset.playVod, t.dataset.fromStart === "1");
@@ -1748,8 +1830,8 @@
       if (act === "close-drawer") return togglePlayerDrawer(S.player.drawerKind);
       if (act === "episodes") return togglePlayerDrawer("episodes");
       if (act === "play" && v) {
-        if (v.paused) { v.play().catch(function () {}); $("pPlayBtn").textContent = "⏸ Pausar"; }
-        else { v.pause(); $("pPlayBtn").textContent = "▶ Continuar"; savePlaybackProgress(v.currentTime, v.duration || 0, true); }
+        if (v.paused) { v.play().catch(function () {}); $("pPlayBtn").innerHTML = ICONS.pause + " Pausar"; }
+        else { v.pause(); $("pPlayBtn").innerHTML = ICONS.play + " Continuar"; savePlaybackProgress(v.currentTime, v.duration || 0, true); }
         return;
       }
       if (act === "rew" && v) { v.currentTime = Math.max(0, (v.currentTime || 0) - 10); return; }
@@ -1806,7 +1888,7 @@
       if (S.player.open && $("player").classList.contains("info-off")) { showOsd(); return; }
       var f = document.querySelector(".focusable.focused") || document.activeElement;
       if (f && f.click) f.click();
-    } else if (code === 8 || code === 27 || code === 461 || code === 10009 || ev.key === "XF86Back") {
+    } else if (code === 8 || code === 27 || code === 166 || code === 461 || code === 10009 || ev.key === "XF86Back" || ev.key === "BrowserBack" || ev.key === "GoBack") {
       ev.preventDefault();
       handleBack();
     } else if (code === 32 && S.player.open && S.player.meta && S.player.meta.type !== "live") {
@@ -1817,6 +1899,7 @@
   });
 
   /* ==================== INIT ==================== */
+  pushNavGuard();
   loadLocalState();
   bootstrap(false);
 })();

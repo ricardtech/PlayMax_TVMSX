@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate" />
   <title>Play Max • Smart TV</title>
-  <link rel="stylesheet" href="/app/styles.css?v=10.0.0" />
+  <link rel="stylesheet" href="/app/styles.css?v=10.0.2" />
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.18/dist/hls.min.js"></script>
 </head>
 <body>
   <div class="tv-inner" id="appRoot">
-    <!-- MENU LATERAL (visível apenas no Início) -->
+    <!-- MENU LATERAL (no mobile vira barra horizontal no topo) -->
     <aside class="sidebar" id="sidebar">
       <div class="side-logo">
         <img src="/assets/logo.png" alt="Play Max" onerror="this.style.display='none'" />
@@ -19,7 +20,7 @@
       </div>
       <nav class="nav" id="nav"></nav>
       <div class="side-foot">
-        <div id="sideVer">v10.0.0</div>
+        <div id="sideVer">v10.0.2</div>
         <div>MAC: <b id="sideMac">—</b></div>
       </div>
     </aside>
@@ -67,14 +68,14 @@
           <div class="bar"><i id="pProgress"></i></div>
         </div>
         <div class="player-controls">
-          <button class="pbtn focusable" data-player-action="play" data-key="p-play" id="pPlayBtn">⏸ Pausar</button>
-          <button class="pbtn focusable" data-player-action="rew" data-key="p-rew">⏪ 10s</button>
-          <button class="pbtn focusable" data-player-action="ff" data-key="p-ff">⏩ 10s</button>
+          <button class="pbtn focusable" data-player-action="play" data-key="p-play" id="pPlayBtn"><svg class="ico-svg" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg> Pausar</button>
+          <button class="pbtn focusable" data-player-action="rew" data-key="p-rew"><svg class="ico-svg" viewBox="0 0 24 24"><polygon points="11 19 2 12 11 5 11 19"/><polygon points="22 19 13 12 22 5 22 19"/></svg> 10s</button>
+          <button class="pbtn focusable" data-player-action="ff" data-key="p-ff"><svg class="ico-svg" viewBox="0 0 24 24"><polygon points="13 19 22 12 13 5 13 19"/><polygon points="2 19 11 12 2 5 2 19"/></svg> 10s</button>
           <button class="pbtn focusable" data-player-action="episodes" data-key="p-episodes" id="pEpisodesBtn">Temporadas/Episódios</button>
           <button class="pbtn focusable" data-player-action="audio" data-key="p-audio" id="pAudioBtn">Áudio: Padrão</button>
           <button class="pbtn focusable" data-player-action="subtitle" data-key="p-subtitle" id="pSubtitleBtn">Legenda: Desligada</button>
           <button class="pbtn focusable" data-player-action="speed" data-key="p-speed" id="pSpeedBtn">1x</button>
-          <button class="pbtn back focusable" data-player-action="back" data-key="p-back">↩ Voltar</button>
+          <button class="pbtn back focusable" data-player-action="back" data-key="p-back"><svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg> Voltar</button>
         </div>
       </div>
       <div class="player-drawer" id="playerDrawer"></div>
@@ -84,6 +85,6 @@
     <div class="toast" id="toast"></div>
   </div>
 
-  <script src="/app/app.js?v=10.0.0"></script>
+  <script src="/app/app.js?v=10.0.2"></script>
 </body>
 </html>

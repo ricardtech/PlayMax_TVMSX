@@ -94,7 +94,19 @@ async fn main() {
         .route("/api/traffic", get(routes::traffic::get_traffic))
         .route("/health", get(routes::traffic::health))
         // Arquivos estáticos (App TV, Interaction Plugin, Speedtest UI, Player HTML5, Logos)
-        .nest_service("/app", ServeDir::new("public/app"))
+        .nest_service(
+            "/app",
+            axum::Router::new()
+                .fallback_service(ServeDir::new("public/app"))
+                .layer(axum::middleware::from_fn(|req: axum::extract::Request, next: axum::middleware::Next| async move {
+                    let mut res = next.run(req).await;
+                    res.headers_mut().insert(
+                        axum::http::header::CACHE_CONTROL,
+                        axum::http::HeaderValue::from_static("no-store, no-cache, must-revalidate"),
+                    );
+                    res
+                })),
+        )
         .nest_service("/plugins", ServeDir::new("public/plugins"))
         .nest_service("/assets", ServeDir::new("public/assets"))
         .layer(CompressionLayer::new())

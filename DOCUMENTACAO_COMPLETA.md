@@ -1,4 +1,4 @@
-# Documentação Técnica Completa — PlayMax TVMSX (`v10.0.1`)
+# Documentação Técnica Completa — PlayMax TVMSX (`v10.0.2`)
 
 > **Coração Técnico Oficial do Projeto**: este documento concentra toda a arquitetura, esqueleto completo de arquivos, módulos, rotas, serviços, variáveis de ambiente, regras anti-bot, player, proporções Smart TV, controle remoto universal, causas raiz históricas e métricas do **PlayMax TVMSX**, permitindo diagnosticar e corrigir qualquer ponto em minutos sem vasculhar o código-fonte.
 

@@ -2,6 +2,19 @@
 
 Todas as mudanças notáveis do projeto **PlayMax TVMSX** serão documentadas neste arquivo.
 
+## [10.0.2] - 29/12/2026
+
+### Corrigido
+- **Ícones SVG na LG webOS / Smart TVs (`public/app/index.html`, `public/app/app.js`, `public/app/styles.css`)**: substituídos todos os emojis/glifo Unicode (`Séries`, `Configurações`, `Pausar`, `Continuar`, `Avançar/Retroceder`, `Voltar`) que apareciam como `□` na LG webOS por ícones SVG inline.
+- **Botão Voltar na TV e Player (`public/app/app.js`)**: adicionado polyfill `Element.prototype.closest`, guarda de histórico (`history.pushState` + `popstate`) e suporte ampliado a teclas de retorno (`Backspace`, `Escape`, `461` LG, `10009` Samsung, `166`, `XF86Back`), evitando que o `Voltar` feche/reinicie o app MSX e garantindo retorno direto do player/telas ao Início.
+- **Banner Superior no Início (`public/app/app.js`)**: ao navegar para cima até a primeira fileira da tela inicial, `view.scrollTop` é restaurado para `0` para o banner `Bem-vindo ao Play Max` reaparecer.
+- **TV ao Vivo — Badges Únicas & Abertura Direta (`public/app/app.js`)**: deduplicados os badges de qualidade por canal (no máximo 1 de cada: `4K`, `FHD`, `HD`, `SD`), pré-visualização automática do EPG ao focar o canal e abertura imediata do stream ao clicar/`OK` no canal da lista.
+- **Continuar Assistindo sem Cards Fantasmas (`public/app/app.js`)**: removida a exibição de cards placeholder `Série #...` sem título/capa.
+- **Responsividade Mobile & Cache-Busting (`public/app/styles.css`, `src/main.rs`)**: barra de navegação horizontal no topo em telas `<= 768px` e header `Cache-Control: no-store` em `/app` para evitar HTML antigo em cache no celular e TVs.
+
+### 📊 Métricas de Código
+- **Total**: **7.790 linhas** de código em **29 arquivos-fonte** (`21` `.rs` · `4` `.html` · `1` `.css` · `1` `.js` · `1` `.toml` · `1` `.yml`).
+
 ## [10.0.1] - 28/12/2026
 
 ### Alterado
