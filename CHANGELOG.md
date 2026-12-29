@@ -2,6 +2,17 @@
 
 Todas as mudanças notáveis do projeto **PlayMax TVMSX** serão documentadas neste arquivo.
 
+## [10.0.1] - 28/12/2026
+
+### Alterado
+- **Atualização de Dependências Rust & Limpeza de Build (`Cargo.toml`, `Cargo.lock`, `Dockerfile`)**:
+  - Alinhada a versão do pacote no `Cargo.toml` para `10.0.1` (eliminando o `v8.9.0` legado nos logs do Cargo).
+  - Atualizadas 22 dependências no `Cargo.lock` via `cargo update` (`tokio 1.55.1`, `tracing 0.1.45`, `uuid 1.30.0`, `flate2 1.2.0`, `aws-lc-sys 0.48.0`, etc.).
+  - Silenciados com `RUSTFLAGS="-Awarnings"` os falsos avisos `cargo::unused_dependencies` na etapa dummy do `cargo chef cook` no `Dockerfile` (mantendo avisos ativos na compilação real do projeto).
+
+### 📊 Métricas de Código
+- **Total**: **7.633 linhas** de código em **29 arquivos-fonte** (`21` `.rs` · `4` `.html` · `1` `.css` · `1` `.js` · `1` `.toml` · `1` `.yml`).
+
 ## [10.0.0] - 28/12/2026
 
 ### Adicionado

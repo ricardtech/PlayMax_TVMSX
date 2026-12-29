@@ -9,7 +9,7 @@ RUN cargo chef prepare --recipe-path recipe.json
 
 FROM chef AS builder
 COPY --from=planner /app/recipe.json recipe.json
-RUN cargo chef cook --release --recipe-path recipe.json
+RUN RUSTFLAGS="-Awarnings" cargo chef cook --release --recipe-path recipe.json
 COPY Cargo.toml Cargo.lock* VERSION build.rs ./
 COPY src ./src
 RUN cargo build --release
