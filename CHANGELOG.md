@@ -2,6 +2,23 @@
 
 Todas as mudanças notáveis do projeto **PlayMax TVMSX** serão documentadas neste arquivo.
 
+## [10.0.0] - 28/12/2026
+
+### Adicionado
+- **UI Unificada Cinema (`public/app/index.html`, `public/app/styles.css`, `public/app/app.js`)**:
+  - Novo visual preto/dourado full-screen unificado com o `PlayMax_Roku`, sem simulador lateral e com foco D-Pad (`setas`, `OK`/`Enter`, `Voltar`/`Backspace`/`461`/`10009`).
+  - Menu lateral exibido exclusivamente na tela **Início**, e tecla **Voltar** retornando diretamente ao Início sem empilhar telas anteriores.
+  - **TV ao Vivo** em 3 colunas (Categorias com restauração automática da última categoria assistida + Lista de Canais com EPG, qualidade e badge `ÚLTIMO` + Painel de Detalhes e Programação EPG).
+  - **Esportes · Jogos do Dia** com cards de partidas e abertura direta do canal transmissor.
+  - **Configurações** em grid 2x2 (`Conta`, `Preferências`, `Rede & Diagnóstico` com Speedtest, e `Aplicativo`).
+
+### Alterado
+- **Compatibilidade Estrita com Smart TVs Antigas (Chrome 53 / LG webOS / Samsung Tizen)**:
+  - Interface modularizada em `app.js` (**ES5 puro**, sem `async/await`, `=>`, `const`/`let` ou template literals) e `styles.css` (sem `flex gap` e sem `inset`), preservando reprodução direta (`hls.js` + failover `4K → FHD → HD → SD`), telemetria Aptabase (`cdn_proxy_blocked`) e sincronização real com o Painel Unificado.
+
+### 📊 Métricas de Código
+- **Total**: **7.633 linhas** de código em **29 arquivos-fonte** (`21` `.rs` · `4` `.html` · `1` `.css` · `1` `.js` · `1` `.toml` · `1` `.yml`).
+
 ## [9.0.5] - 27/12/2026
 
 ### Corrigido

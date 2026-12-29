@@ -1,4 +1,4 @@
-# Documentação Técnica Completa — PlayMax TVMSX (`v9.0.5`)
+# Documentação Técnica Completa — PlayMax TVMSX (`v10.0.0`)
 
 > **Coração Técnico Oficial do Projeto**: este documento concentra toda a arquitetura, esqueleto completo de arquivos, módulos, rotas, serviços, variáveis de ambiente, regras anti-bot, player, proporções Smart TV, controle remoto universal, causas raiz históricas e métricas do **PlayMax TVMSX**, permitindo diagnosticar e corrigir qualquer ponto em minutos sem vasculhar o código-fonte.
 
@@ -460,3 +460,18 @@ Varredura realizada sobre todos os **220 crates** do `Cargo.lock` via **OSV / Ru
 ### 3. Performance — Cache de Detalhes VOD/Séries (`src/state.rs`, `src/routes/msx.rs`, `public/app/index.html`)
 - **Backend**: Adicionados `vod_info_cache` e `series_info_cache` (`Moka`, capacidade `2.000`, TTL `1.800s`) em `AppState`, consultados por `get_vod_info` e `get_series_info`.
 - **Frontend**: Cache em sessão (`_vodDetailCache`, `_seriesDetailCache`) e `video.preload = "auto"` em `playStreamInElement`.
+
+---
+
+## Atualização Major `v10.0.0` (28/12/2026) — UI Unificada Cinema
+
+### 1. Arquitetura Modular do Frontend (`public/app/`)
+- `public/app/index.html`: Shell full-screen sem simuladores, player HTML5/HLS com mini-HUD (`qualidade` + `Mbps`), gaveta de episódios e overlay de ativação por MAC.
+- `public/app/styles.css`: Tema preto/dourado (`#050505` / `#e5a00d`) escrito sem `flex gap` e sem `inset` para compatibilidade com **Chrome 53 / LG webOS / Samsung Tizen**.
+- `public/app/app.js`: Código 100% **ES5**, conectado às rotas reais `/api/app/bootstrap`, `/api/app/catalog/{live|vod|series|sports}`, `/api/app/favorites`, `/api/app/progress`, `/api/app/vod-info`, `/api/app/series-info`, `/api/app/epg` e `/api/telemetry/{device|error}`.
+
+### 2. Comportamento de Navegação e Sincronização
+- Sidebar exibida apenas em `home` (`.tv-inner.compact` nas demais telas).
+- `Voltar` fecha gaveta -> fecha modal -> fecha player -> retorna direto para `home`.
+- `TV ao Vivo` restaura automaticamente a categoria do último canal assistido e mantém o último canal no topo da lista.
+- Sincronização de Favoritos e Histórico/Continuar Assistindo usa `parseTs()` para timestamps numéricos (epoch ms) do Painel Unificado e agrupa séries pelo título da série.
