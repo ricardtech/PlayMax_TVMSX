@@ -1452,6 +1452,10 @@
     var v = $("pVideo");
     var isLive = meta.type === "live";
     var isHls = rawUrl.toLowerCase().indexOf(".m3u8") !== -1 || (isLive && S.prefs.liveFormat !== "ts");
+    var ua = (navigator.userAgent || "").toLowerCase();
+    var isSmartTv = ua.indexOf("web0s") !== -1 || ua.indexOf("webos") !== -1 || ua.indexOf("tizen") !== -1 || ua.indexOf("smarttv") !== -1;
+    var canNativeHls = !!(v.canPlayType && (v.canPlayType("application/vnd.apple.mpegurl") || v.canPlayType("application/x-mpegurl")));
+    var preferNativeHls = isHls && isSmartTv && canNativeHls && !window._forceHlsJsFallback;
     var switched = false;
     var stallStamps = [];
     var stallTimer = null;
@@ -1532,7 +1536,7 @@
       }
     }, 2000);
 
-    if (isHls && window.Hls && window.Hls.isSupported()) {
+    if (isHls && !preferNativeHls && window.Hls && window.Hls.isSupported()) {
       if (S.hls) { try { S.hls.destroy(); } catch (_) {} }
       var h = new Hls({ enableWorker: false, lowLatencyMode: false, backBufferLength: isLive ? 12 : 30, maxBufferLength: isLive ? 20 : 30 });
       S.hls = h;
@@ -1580,6 +1584,11 @@
       v.preload = "auto";
       v.src = src;
       v.onerror = function () {
+        if (preferNativeHls && window.Hls && window.Hls.isSupported() && !switched) {
+          window._forceHlsJsFallback = true;
+          playSourceAt(sources, idx, meta, fromStart);
+          return;
+        }
         if (!trySwitch("Erro na fonte")) $("pState").textContent = "Erro ao reproduzir.";
       };
       v.play().catch(function () {});
@@ -1632,18 +1641,34 @@
     }, sources, fromStart);
   }
 
+  function isDuplicateEpisode(cur, cand) {
+    if (!cur || !cand) return false;
+    if (cur.id && cand.id && String(cur.id) === String(cand.id)) return true;
+    var cu = String(cur.stream_url || cur.primary_url || "").trim();
+    var nu = String(cand.stream_url || cand.primary_url || "").trim();
+    if (cu && cu === nu) return true;
+    return String(cur.season || "") === String(cand.season || "") &&
+      String(cur.episode_num || "") !== "" &&
+      String(cur.episode_num || "") !== "0" &&
+      String(cur.episode_num || "") === String(cand.episode_num || "");
+  }
+
   function playNextEpisode() {
     var m = S.player.meta;
     if (!m || m.type !== "episode") return;
     var dt = S.seriesDetailCache[String(m.series_id)];
     if (!dt || !dt.episodes) return closePlayer();
     var idx = dt.episodes.findIndex(function (e) { return String(e.season) === String(m.season) && String(e.episode_num) === String(m.episode_num); });
-    if (idx !== -1 && idx + 1 < dt.episodes.length) {
-      var nx = dt.episodes[idx + 1];
-      playEpisodeBySpec(m.series_id + "|" + nx.season + "|" + nx.episode_num, true);
-    } else {
-      closePlayer();
+    var cur = idx >= 0 ? dt.episodes[idx] : m;
+    for (var i = (idx >= 0 ? idx + 1 : 0); i < dt.episodes.length; i++) {
+      var nx = dt.episodes[i];
+      var url = String((nx && (nx.stream_url || nx.primary_url)) || "").trim();
+      if (url && !isDuplicateEpisode(cur, nx)) {
+        playEpisodeBySpec(m.series_id + "|" + nx.season + "|" + nx.episode_num, true);
+        return;
+      }
     }
+    closePlayer();
   }
 
   function togglePlayerDrawer(kind) {
